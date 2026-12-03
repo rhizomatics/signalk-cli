@@ -15,6 +15,12 @@ env:
   # use uv-managed Python, not the runner's older system one (eMudhra fix needs >=3.13.17, >=3.14.9, >=3.15.1)
   UV_PYTHON_PREFERENCE: only-managed
 
+# A newer push to a pull request cancels the run it supersedes. Other runs get a group of their own, so
+# they never cancel each other (one release run can call several of these workflows).
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}', github.run_id) }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Test on Python ${{ matrix.python-version }}
