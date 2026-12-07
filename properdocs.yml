@@ -14,7 +14,9 @@ nav:
       - Streaming API: api/stream.md
       - Tables, errors and discovery: api/common.md
   - What's New: changelog.md
-  - Coverage: developer/coverage.md
+  - Developer:
+      - Policies and Standards: developer/policies.md
+      - Coverage: developer/coverage.md
 
 theme:
   name: materialx
