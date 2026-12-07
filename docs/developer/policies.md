@@ -1,7 +1,9 @@
 ---
 title: Policies and Standards
 icon: material/scale-balance
-description: The Rhizomatics HQ policies this product is built to, its product line's first
+description: >-
+  The policies and standards this product is built to, consistent with the product line and
+  Rhizomatics, administered by HQ.
 ---
 
 <!-- Generated in rhizomatics/hq from its policies (lines/signalk/policies.md)
@@ -26,17 +28,17 @@ These are the ones that apply to SignalK products.
   scanning.
 - [Dependabot merges][5]: Which Dependabot PRs an agent merges or closes without review, and which wait for the
   maintainer.
-- [Design][6]: RFCs and design principles under each product repo's docs/developer/, and its roadmap at
-  docs/help/roadmap.md.
+- [Design][6]: RFCs and design principles under each product repo's `docs/developer/`, and its roadmap at
+  `docs/help/roadmap.md`.
 - [Documentation][7]: Documentation standards and conventions
-- [Documentation Toolchain][8]: properdocs with the materialx theme for Python projects; Astro Starlight for the rest.
-- [Products][9]: What every product gets: a products.toml entry, GitHub features enabled, Apache-2.0 licence, the HQ
+- [Documentation Toolchain][8]: properdocs with the `materialx` theme for Python projects; Astro Starlight for the rest.
+- [Products][9]: What every product gets: a products.toml entry, GitHub features enabled, `Apache-2.0` licence, the HQ
   badge.
 - [Project Standards][10]: The baseline every repo should meet: tooling, cooldowns, shared admin workflows, Dependabot
   shape.
 - [Release][11]: Immutable, semantically versioned releases with notes in a standard format.
 - [Release workflows][12]: Workflow patterns shared by every immutable release: tag-driven, hash-pinned, least
-  privilege, zizmor-clean.
+  privilege, scanned-clean.
 - [Secrets][13]: No plaintext secrets; agents reach production only through a short lease a human opens.
 - [Security escalation][14]: Which security alerts reach the maintainer, and which are the platform's to fix.
 
