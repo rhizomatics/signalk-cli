@@ -58,7 +58,6 @@ plugins:
   - search
   - autorefs
   - pagetree
-  - optimize
   - termynal:
       include_assets: true
       prompt_literal_start:

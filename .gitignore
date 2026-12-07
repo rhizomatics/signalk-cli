@@ -20,3 +20,6 @@ wheels/
 
 # Claude Code: personal permissions stay local; share only deliberate project settings in settings.json
 .claude/settings.local.json
+
+# the optimize plugin's cache, from before PNGs were compressed at commit
+.cache/

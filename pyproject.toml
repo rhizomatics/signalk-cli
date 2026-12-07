@@ -71,7 +71,6 @@ docs=[
     "pymdown-extensions",
     "mkdocs-homepage-copier",
     "mkdocs-meta-descriptions-plugin",
-    "pngquant",
     "termynal",
     "pillow>=13.0.0",
     "mkdocs-htmlproofer-plugin",
@@ -86,7 +85,7 @@ Issues="https://github.com/rhizomatics/signalk-cli/issues"
 Changelog="https://github.com/rhizomatics/signalk-cli/blob/main/CHANGELOG.md"
 
 [tool.bandit]
-exclude_dirs = ["tests"]
+exclude_dirs = ["tests", "docgen"]  # docgen: commit-time tooling, not shipped
 
 [tool.ruff.format]
 # Like Black, use double quotes for strings.
