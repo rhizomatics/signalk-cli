@@ -168,3 +168,6 @@ module-name = "signalk_cli"
 [project.scripts]
 "signalk_cli.history" = "signalk_cli.history.cli:cli"
 "signalk_cli.stream" = "signalk_cli.stream.cli:cli"
+
+[tool.ruff]
+line-length = 120

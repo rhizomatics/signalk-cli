@@ -20,9 +20,7 @@ def _text(v: Any) -> str:
 # ---------------------------------------------------------------------------
 
 
-def write_csv(
-    result: dict[str, Any], sink: IO[str], no_header: bool
-) -> tuple[int, set[str]]:
+def write_csv(result: dict[str, Any], sink: IO[str], no_header: bool) -> tuple[int, set[str]]:
     """Write result as CSV rows (timestamp, path, value). Returns (row_count, unique_paths)."""
     timestamps, paths, values = long_rows(result)
     writer = csv.writer(sink)
@@ -33,15 +31,10 @@ def write_csv(
     return len(timestamps), set(paths)
 
 
-def write_json(
-    result: dict[str, Any], sink: IO[str], indent: int | None = None
-) -> tuple[int, set[str]]:
+def write_json(result: dict[str, Any], sink: IO[str], indent: int | None = None) -> tuple[int, set[str]]:
     """Write result as a JSON array of {timestamp, path, value} objects."""
     timestamps, paths, values = long_rows(result)
-    rows = [
-        {"timestamp": ts, "path": p, "value": _text(v)}
-        for ts, p, v in zip(timestamps, paths, values)
-    ]
+    rows = [{"timestamp": ts, "path": p, "value": _text(v)} for ts, p, v in zip(timestamps, paths, values)]
     sink.write(json.dumps(rows, indent=indent))
     return len(rows), set(paths)
 
@@ -51,9 +44,7 @@ def write_json(
 # ---------------------------------------------------------------------------
 
 
-def write_csv_wide(
-    result: dict[str, Any], sink: IO[str], no_header: bool
-) -> tuple[int, set[str]]:
+def write_csv_wide(result: dict[str, Any], sink: IO[str], no_header: bool) -> tuple[int, set[str]]:
     """Write result as CSV with wide value columns."""
     timestamps, paths, value_cols = wide_rows(result)
     col_names = list(value_cols)
@@ -65,9 +56,7 @@ def write_csv_wide(
     return len(timestamps), set(paths)
 
 
-def write_json_wide(
-    result: dict[str, Any], sink: IO[str], indent: int | None = None
-) -> tuple[int, set[str]]:
+def write_json_wide(result: dict[str, Any], sink: IO[str], indent: int | None = None) -> tuple[int, set[str]]:
     """Write result as a JSON array of wide row objects."""
     timestamps, paths, value_cols = wide_rows(result)
     rows = [

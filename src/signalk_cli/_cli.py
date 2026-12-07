@@ -27,8 +27,7 @@ def host_option[F: Callable[..., Any]](f: F) -> F:
         "--host",
         default=None,
         envvar="SIGNALK_HOST",
-        help="SignalK server base URL. http:// added if scheme omitted. "
-        "Discovered via mDNS if omitted.",
+        help="SignalK server base URL. http:// added if scheme omitted. Discovered via mDNS if omitted.",
     )(f)
 
 
@@ -48,11 +47,7 @@ def stderr_ctx(bare: bool) -> Generator[None]:
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
     try:
-        with (
-            contextlib.redirect_stderr(io.StringIO())
-            if bare
-            else contextlib.nullcontext()
-        ):
+        with contextlib.redirect_stderr(io.StringIO()) if bare else contextlib.nullcontext():
             yield
     finally:
         logger.removeHandler(handler)
@@ -70,15 +65,12 @@ def resolve_host(host: str | None, no_cache: bool = False) -> str:
             return cached
     if not net.mdns_available():
         raise click.UsageError(
-            "No host specified and mDNS discovery unavailable (zeroconf not "
-            "installed). Use --host or set SIGNALK_HOST."
+            "No host specified and mDNS discovery unavailable (zeroconf not installed). Use --host or set SIGNALK_HOST."
         )
     click.echo("No host specified — searching for SignalK via mDNS...", err=True)
     discovered = net.discover_host()
     if not discovered:
-        raise click.UsageError(
-            "No SignalK server found via mDNS. Use --host or set SIGNALK_HOST."
-        )
+        raise click.UsageError("No SignalK server found via mDNS. Use --host or set SIGNALK_HOST.")
     click.echo(f"Discovered: {discovered}", err=True)
     if not no_cache:
         net.save_cached_host(discovered)

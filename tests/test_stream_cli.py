@@ -54,9 +54,7 @@ def test_deltas_default_prints_one_message_and_exits(runner, mocker):
 def test_deltas_sends_explicit_subscribe_for_paths(runner, mocker):
     ws = make_ws([json.dumps(DELTA_SINGLE_VALUE)])
     _mock_open_stream(mocker, ws)
-    runner.invoke(
-        cli, ["deltas", HOST, "-c", "vessels.self", "navigation.speedOverGround"]
-    )
+    runner.invoke(cli, ["deltas", HOST, "-c", "vessels.self", "navigation.speedOverGround"])
     ws.send_payload.assert_called_once()
     sent = json.loads(ws.send_payload.call_args[0][0])
     assert sent == {
@@ -74,9 +72,7 @@ def test_deltas_sends_explicit_subscribe_for_paths(runner, mocker):
 def test_deltas_context_wildcard_subscribes_to_all_vessels(runner, mocker):
     ws = make_ws([json.dumps(DELTA_SINGLE_VALUE)])
     _mock_open_stream(mocker, ws)
-    runner.invoke(
-        cli, ["deltas", HOST, "-c", "vessels.*", "navigation.speedOverGround"]
-    )
+    runner.invoke(cli, ["deltas", HOST, "-c", "vessels.*", "navigation.speedOverGround"])
     sent = json.loads(ws.send_payload.call_args[0][0])
     assert sent["context"] == "vessels.*"
 
@@ -130,9 +126,7 @@ def test_subscribe_defaults_to_none_without_paths_too(runner, mocker):
 def test_subscribe_explicit_overrides_default(runner, mocker):
     ws = make_ws([json.dumps(DELTA_SINGLE_VALUE)])
     mock_open = _mock_open_stream(mocker, ws)
-    runner.invoke(
-        cli, ["deltas", HOST, "--subscribe=all", "navigation.speedOverGround"]
-    )
+    runner.invoke(cli, ["deltas", HOST, "--subscribe=all", "navigation.speedOverGround"])
     assert mock_open.call_args.kwargs["params"]["subscribe"] == "all"
 
 
@@ -204,9 +198,7 @@ def test_deltas_format_json(runner, mocker):
     _mock_open_stream(mocker, ws)
     result = runner.invoke(cli, ["deltas", HOST, "--format=json", "nav.sog"])
     assert result.exit_code == 0
-    body_line = next(
-        line for line in result.output.splitlines() if line.startswith("{")
-    )
+    body_line = next(line for line in result.output.splitlines() if line.startswith("{"))
     row = json.loads(body_line)
     assert row["path"] == "navigation.speedOverGround"
 
@@ -233,9 +225,7 @@ def test_deltas_without_include_meta_drops_meta_rows(runner, mocker):
 def test_deltas_format_values(runner, mocker):
     ws = make_ws([json.dumps(DELTA_SINGLE_VALUE)])
     _mock_open_stream(mocker, ws)
-    result = runner.invoke(
-        cli, ["deltas", HOST, "--format=values", "--bare", "nav.sog"]
-    )
+    result = runner.invoke(cli, ["deltas", HOST, "--format=values", "--bare", "nav.sog"])
     assert result.exit_code == 0
     assert result.output == "1.5\n"
 
@@ -248,9 +238,7 @@ def test_deltas_format_values(runner, mocker):
 def test_deltas_source_filters_csv_rows(runner, mocker):
     ws = make_ws([json.dumps(DELTA_MULTI_SOURCE)])
     _mock_open_stream(mocker, ws)
-    result = runner.invoke(
-        cli, ["deltas", HOST, "--source=Teltonika", "--bare", "nav.sog"]
-    )
+    result = runner.invoke(cli, ["deltas", HOST, "--source=Teltonika", "--bare", "nav.sog"])
     assert result.exit_code == 0
     assert "Teltonika.GP" in result.output
     assert "derived-data" not in result.output
@@ -321,9 +309,7 @@ def test_deltas_writes_output_file(runner, mocker, tmp_path):
     ws = make_ws([json.dumps(DELTA_SINGLE_VALUE), json.dumps(DELTA_SINGLE_VALUE)])
     _mock_open_stream(mocker, ws)
     out_file = tmp_path / "out.csv"
-    result = runner.invoke(
-        cli, ["deltas", HOST, "--count=2", f"--output={out_file}", "nav.sog"]
-    )
+    result = runner.invoke(cli, ["deltas", HOST, "--count=2", f"--output={out_file}", "nav.sog"])
     assert result.exit_code == 0
     assert f"Wrote {out_file}" in result.output
     content = out_file.read_text()
@@ -354,9 +340,7 @@ def test_deltas_feather_file_with_meta(runner, mocker, tmp_path):
     ws = make_ws([json.dumps(DELTA_WITH_META), json.dumps(DELTA_SINGLE_VALUE)])
     _mock_open_stream(mocker, ws)
     out_file = tmp_path / "capture.feather"
-    result = runner.invoke(
-        cli, ["deltas", HOST, "--count=2", "--include-meta", f"--output={out_file}"]
-    )
+    result = runner.invoke(cli, ["deltas", HOST, "--count=2", "--include-meta", f"--output={out_file}"])
     assert result.exit_code == 0, result.output
     assert "2 message(s), 3 row(s)" in result.output
     table = feather.read_table(out_file)

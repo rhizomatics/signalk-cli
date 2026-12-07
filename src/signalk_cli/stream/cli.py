@@ -105,9 +105,7 @@ def cli() -> None:
     "--format",
     "fmt",
     default=None,
-    type=click.Choice(
-        ["csv", "json", "raw", "feather", "values"], case_sensitive=False
-    ),
+    type=click.Choice(["csv", "json", "raw", "feather", "values"], case_sensitive=False),
     help="Output format (default: inferred from --output extension, else csv). "
     "json is JSON Lines (one row object per line). raw is the exact delta "
     "message text, one per line. values is the bare value only, one per "
@@ -158,8 +156,7 @@ def cli() -> None:
     type=int,
     default=None,
     metavar="N",
-    help="Number of delta messages to output. Default: 1 without --follow, "
-    "unlimited with --follow.",
+    help="Number of delta messages to output. Default: 1 without --follow, unlimited with --follow.",
 )
 @bare_option
 def deltas(
@@ -222,9 +219,7 @@ def deltas(
           --source Teltonika --bare navigation.speedOverGround
     """
     with stderr_ctx(bare):
-        client = StreamClient(
-            resolve_host(host, no_cache), context=context, subscribe=subscribe
-        )
+        client = StreamClient(resolve_host(host, no_cache), context=context, subscribe=subscribe)
 
         auto_name = output == _AUTO_OUTPUT
 
@@ -241,9 +236,7 @@ def deltas(
                 fmt = "csv"
 
         if auto_name:
-            server_name = urlparse(client.host).hostname or re.sub(
-                r"[^\w.-]", "_", client.host
-            )
+            server_name = urlparse(client.host).hostname or re.sub(r"[^\w.-]", "_", client.host)
             ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
             ext = (
                 ".feather"
@@ -262,19 +255,14 @@ def deltas(
 
         if fmt == "feather" and write_to_stdout:
             raise click.UsageError(
-                "feather cannot be written to stdout (binary format); "
-                "use --output FILE or --output to auto-name"
+                "feather cannot be written to stdout (binary format); use --output FILE or --output to auto-name"
             )
 
         click.echo(f"Server:      {client.host}", err=True)
         click.echo(f"Context:     {context}", err=True)
         click.echo(f"Subscribe:   {subscribe}", err=True)
-        min_period_note = (
-            f", min_period={min_period}s" if min_period is not None else ""
-        )
-        click.echo(
-            f"Policy:      {policy} (period={period}s{min_period_note})", err=True
-        )
+        min_period_note = f", min_period={min_period}s" if min_period is not None else ""
+        click.echo(f"Policy:      {policy} (period={period}s{min_period_note})", err=True)
         click.echo(f"Format:      {fmt}", err=True)
 
         try:
@@ -331,9 +319,7 @@ def deltas(
                 fh.close()
 
         if fmt == "feather" and out_file is not None:
-            write_feather(
-                rows_to_arrow(feather_rows, include_meta=include_meta), out_file
-            )
+            write_feather(rows_to_arrow(feather_rows, include_meta=include_meta), out_file)
 
         if write_to_file:
             click.echo(f"Wrote {output}", err=True)

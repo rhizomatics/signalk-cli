@@ -34,6 +34,4 @@ class SignalKError(Exception):
         """Wrap a niquests exception, using the server's error message if it sent one."""
         resp = getattr(exc, "response", None)
         status = getattr(resp, "status_code", None)
-        return cls(
-            api_error(exc), status_code=status if isinstance(status, int) else None
-        )
+        return cls(api_error(exc), status_code=status if isinstance(status, int) else None)

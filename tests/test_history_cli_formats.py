@@ -58,9 +58,7 @@ def test_query_json_wide_stdout(runner, mocker):
 def test_query_json_long_pretty_to_file(runner, mocker, tmp_path):
     _serve(mocker, {"/values": NARROW_RESULT})
     out = tmp_path / "out.json"
-    result = runner.invoke(
-        cli, ["query", *ARGS, "--agg=average", "--pretty", f"--output={out}", "sog"]
-    )
+    result = runner.invoke(cli, ["query", *ARGS, "--agg=average", "--pretty", f"--output={out}", "sog"])
     assert result.exit_code == 0, result.output
     assert json.loads(out.read_text())[1]["value"] == "2.0"
     assert out.read_text().startswith("[\n  {")
@@ -69,9 +67,7 @@ def test_query_json_long_pretty_to_file(runner, mocker, tmp_path):
 
 def test_query_raw_streams_body(runner, mocker):
     body = json.dumps(NARROW_RESULT)
-    get = mocker.patch(
-        "niquests.Session.get", return_value=_raw_response(body, [body[:10], body[10:]])
-    )
+    get = mocker.patch("niquests.Session.get", return_value=_raw_response(body, [body[:10], body[10:]]))
     result = runner.invoke(cli, ["query", *ARGS, "--format=raw", "--bare", "sog"])
     assert result.exit_code == 0
     assert result.output == body + "\n"
@@ -79,12 +75,8 @@ def test_query_raw_streams_body(runner, mocker):
 
 
 def test_query_raw_pretty_stdout(runner, mocker):
-    mocker.patch(
-        "niquests.Session.get", return_value=_raw_response(json.dumps(NARROW_RESULT))
-    )
-    result = runner.invoke(
-        cli, ["query", *ARGS, "--format=raw", "--pretty", "--bare", "sog"]
-    )
+    mocker.patch("niquests.Session.get", return_value=_raw_response(json.dumps(NARROW_RESULT)))
+    result = runner.invoke(cli, ["query", *ARGS, "--format=raw", "--pretty", "--bare", "sog"])
     assert result.exit_code == 0
     assert json.loads(result.output) == NARROW_RESULT
     assert '\n  "values"' in result.output
@@ -94,9 +86,7 @@ def test_query_raw_to_file(runner, mocker, tmp_path):
     body = json.dumps(NARROW_RESULT)
     mocker.patch("niquests.Session.get", return_value=_raw_response(body))
     out = tmp_path / "raw.json"
-    result = runner.invoke(
-        cli, ["query", *ARGS, "--format=raw", f"--output={out}", "sog"]
-    )
+    result = runner.invoke(cli, ["query", *ARGS, "--format=raw", f"--output={out}", "sog"])
     assert result.exit_code == 0
     assert out.read_text() == body
 
@@ -121,9 +111,7 @@ def test_query_feather_file_inferred_from_extension(runner, mocker, tmp_path):
     assert feather.read_table(out).column("max_value").to_pylist() == [2.5, 2.0]
 
 
-@pytest.mark.parametrize(
-    ("fmt", "suffix"), [("csv", ".csv"), ("json", ".json"), ("raw", ".json")]
-)
+@pytest.mark.parametrize(("fmt", "suffix"), [("csv", ".csv"), ("json", ".json"), ("raw", ".json")])
 def test_query_auto_named_output(runner, mocker, monkeypatch, tmp_path, fmt, suffix):
     body = json.dumps(WIDE_RESULT)
     mocker.patch("niquests.Session.get", return_value=_raw_response(body))
@@ -155,9 +143,7 @@ def test_query_expands_patterns(runner, mocker):
     result = runner.invoke(cli, ["query", *ARGS, "navigation.*"])
     assert result.exit_code == 0
     values_call = get.call_args_list[-1]
-    assert values_call.kwargs["params"]["paths"].startswith(
-        "navigation.speedOverGround:min"
-    )
+    assert values_call.kwargs["params"]["paths"].startswith("navigation.speedOverGround:min")
 
 
 def test_query_no_paths_matched(runner, mocker):
@@ -176,9 +162,7 @@ def test_query_error_resolving_paths(runner, mocker):
 
 def test_query_default_provider_shown(runner, mocker):
     _serve(mocker, {"/_providers/_default": {"id": "parquet"}, "/values": WIDE_RESULT})
-    result = runner.invoke(
-        cli, ["query", "--host=testserver", "--no-cache", "--duration=PT1H", "sog"]
-    )
+    result = runner.invoke(cli, ["query", "--host=testserver", "--no-cache", "--duration=PT1H", "sog"])
     assert result.exit_code == 0
     assert "Provider:    parquet" in result.output
 
@@ -199,9 +183,7 @@ def test_cardinality_csv(runner, mocker):
 
 def test_cardinality_json_no_header_ignored(runner, mocker):
     _serve(mocker, {"/values": CARDINALITY_NARROW_RESULT})
-    result = runner.invoke(
-        cli, ["cardinality", *ARGS, "--format=json", "--bare", "sog"]
-    )
+    result = runner.invoke(cli, ["cardinality", *ARGS, "--format=json", "--bare", "sog"])
     assert result.exit_code == 0
     assert json.loads(result.output)[0]["nulls"] == "1"
 
@@ -216,9 +198,7 @@ def test_cardinality_defaults_to_all_paths(runner, mocker):
     get = _serve(mocker, {"/paths": SERVER_PATHS, "/values": CARDINALITY_NARROW_RESULT})
     result = runner.invoke(cli, ["cardinality", *ARGS])
     assert result.exit_code == 0
-    assert get.call_args_list[-1].kwargs["params"]["paths"] == ",".join(
-        sorted(SERVER_PATHS)
-    )
+    assert get.call_args_list[-1].kwargs["params"]["paths"] == ",".join(sorted(SERVER_PATHS))
     assert "1 path(s)" in result.output
 
 
@@ -284,20 +264,14 @@ def test_list_contexts_error(runner, mocker):
 def test_list_providers_json_and_raw(runner, mocker):
     providers = {"b": {"isDefault": False}, "a": {"isDefault": True}}
     _serve(mocker, {"/_providers": providers})
-    result = runner.invoke(
-        cli, ["list-providers", "--host=testserver", "--format=json", "--bare"]
-    )
+    result = runner.invoke(cli, ["list-providers", "--host=testserver", "--format=json", "--bare"])
     assert json.loads(result.output) == [
         {"provider": "a", "isDefault": True},
         {"provider": "b", "isDefault": False},
     ]
 
-    mocker.patch(
-        "niquests.Session.get", return_value=_raw_response(json.dumps(providers))
-    )
-    result = runner.invoke(
-        cli, ["list-providers", "--host=testserver", "--format=raw", "--bare"]
-    )
+    mocker.patch("niquests.Session.get", return_value=_raw_response(json.dumps(providers)))
+    result = runner.invoke(cli, ["list-providers", "--host=testserver", "--format=raw", "--bare"])
     assert json.loads(result.output) == providers
 
 

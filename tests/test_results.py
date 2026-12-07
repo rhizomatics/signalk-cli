@@ -67,11 +67,7 @@ def test_wide_rows_basic():
 def test_wide_rows_column_order_is_min_avg_max():
     _, _, value_cols = wide_rows(WIDE_RESULT)
     assert list(value_cols.keys()) == ["min_value", "avg_value", "max_value"]
-    assert (
-        value_cols["min_value"][0]
-        <= value_cols["avg_value"][0]
-        <= value_cols["max_value"][0]
-    )
+    assert value_cols["min_value"][0] <= value_cols["avg_value"][0] <= value_cols["max_value"][0]
 
 
 def test_wide_rows_all_null_row_skipped():

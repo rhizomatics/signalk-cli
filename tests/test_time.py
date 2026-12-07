@@ -43,22 +43,16 @@ def test_normalise_duration_to_minus_date_duration():
 
 
 def test_normalise_duration_mixed_date_and_time_parts():
-    assert normalise_duration("P1DT6H", "2026-05-27T00:00:00Z", None)[1] == (
-        "2026-05-28T06:00:00Z"
-    )
+    assert normalise_duration("P1DT6H", "2026-05-27T00:00:00Z", None)[1] == ("2026-05-28T06:00:00Z")
 
 
 def test_normalise_duration_years_and_months_are_approximate():
     # 1 year = 365 days, 1 month = 30 days
-    assert normalise_duration("P1Y1M", "2025-01-01T00:00:00Z", None)[1] == (
-        "2026-01-31T00:00:00Z"
-    )
+    assert normalise_duration("P1Y1M", "2025-01-01T00:00:00Z", None)[1] == ("2026-01-31T00:00:00Z")
 
 
 def test_normalise_duration_both_ends_given_drops_duration():
-    assert normalise_duration(
-        "P1D", "2026-05-27T00:00:00Z", "2026-05-29T00:00:00Z"
-    ) == (
+    assert normalise_duration("P1D", "2026-05-27T00:00:00Z", "2026-05-29T00:00:00Z") == (
         "2026-05-27T00:00:00Z",
         "2026-05-29T00:00:00Z",
         None,
@@ -82,9 +76,7 @@ def test_params_empty():
 
 
 def test_params_strings_pass_through():
-    assert TimeRange(
-        "2026-05-27T00:00:00Z", "2026-05-28T00:00:00Z", "PT1H"
-    ).params() == {
+    assert TimeRange("2026-05-27T00:00:00Z", "2026-05-28T00:00:00Z", "PT1H").params() == {
         "from": "2026-05-27T00:00:00Z",
         "to": "2026-05-28T00:00:00Z",
         "duration": "PT1H",

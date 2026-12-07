@@ -37,9 +37,7 @@ _AUTO_OUTPUT = "__auto_output__"
 # ---------------------------------------------------------------------------
 
 
-def _list_fmt_callback(
-    ctx: click.Context, param: click.Parameter, value: str | None
-) -> str | None:
+def _list_fmt_callback(ctx: click.Context, param: click.Parameter, value: str | None) -> str | None:
     if value is None:
         return value
     v = value.lower()
@@ -47,8 +45,7 @@ def _list_fmt_callback(
         return v
     if v == "feather":
         raise click.BadParameter(
-            "feather output is only available on the `query` command "
-            "(requires pip install 'signalk-cli[feather]')"
+            "feather output is only available on the `query` command (requires pip install 'signalk-cli[feather]')"
         )
     raise click.BadParameter(f"'{value}' is not one of 'csv', 'json', 'raw'")
 
@@ -58,9 +55,7 @@ _resolve_host = resolve_host
 
 
 def _provider_options[F: Callable[..., Any]](f: F) -> F:
-    f = click.option("--no-cache", is_flag=True, help="Ignore cached default provider")(
-        f
-    )
+    f = click.option("--no-cache", is_flag=True, help="Ignore cached default provider")(f)
     f = click.option(
         "--provider",
         help="History provider plugin id (default fetched and cached automatically)",
@@ -75,9 +70,7 @@ def _time_options[F: Callable[..., Any]](f: F) -> F:
         help="Duration: integer seconds or ISO 8601 (e.g. PT15M, 3600)",
     )(f)
     f = click.option("--to", metavar="DATETIME", help="End of range (ISO 8601)")(f)
-    f = click.option(
-        "--from", "from_", metavar="DATETIME", help="Start of range (ISO 8601)"
-    )(f)
+    f = click.option("--from", "from_", metavar="DATETIME", help="Start of range (ISO 8601)")(f)
     return f
 
 
@@ -150,9 +143,7 @@ def cli() -> None:
     metavar="RESOLUTION",
     help="Sample window: integer seconds or time expression (1s, 1m, 1h, 1d)",
 )
-@click.option(
-    "--context", "-c", default="vessels.self", show_default=True, help="SignalK context"
-)
+@click.option("--context", "-c", default="vessels.self", show_default=True, help="SignalK context")
 @_provider_options
 @click.option(
     "--aggregation",
@@ -261,17 +252,9 @@ def query(
 
         # Generate auto-named file path now that format is known
         if auto_name:
-            server_name = urlparse(client.host).hostname or re.sub(
-                r"[^\w.-]", "_", client.host
-            )
+            server_name = urlparse(client.host).hostname or re.sub(r"[^\w.-]", "_", client.host)
             ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-            ext = (
-                ".feather"
-                if fmt == "feather"
-                else ".json"
-                if fmt in ("json", "raw")
-                else ".csv"
-            )
+            ext = ".feather" if fmt == "feather" else ".json" if fmt in ("json", "raw") else ".csv"
             output = f"signalk-history-{server_name}-{ts}{ext}"
 
         out_file = None if output is None or output == "-" else output
@@ -280,8 +263,7 @@ def query(
 
         if fmt == "feather" and write_to_stdout:
             raise click.UsageError(
-                "feather cannot be written to stdout (binary format); "
-                "use --output FILE or --output to auto-name"
+                "feather cannot be written to stdout (binary format); use --output FILE or --output to auto-name"
             )
 
         click.echo(f"Server:      {client.host}", err=True)
@@ -334,9 +316,7 @@ def query(
             return
 
         if fmt == "raw":
-            text = (
-                json.dumps(resp.json(), indent=indent) if pretty else (resp.text or "")
-            )
+            text = json.dumps(resp.json(), indent=indent) if pretty else (resp.text or "")
             if out_file is not None:
                 Path(out_file).write_text(text)
                 click.echo(f"Wrote {output}", err=True)
@@ -345,11 +325,7 @@ def query(
             return
 
         result = resp.json()
-        with (
-            open(out_file, "w", newline="")
-            if out_file is not None
-            else contextlib.nullcontext(sys.stdout)
-        ) as sink:
+        with open(out_file, "w", newline="") if out_file is not None else contextlib.nullcontext(sys.stdout) as sink:
             if fmt == "json":
                 writer = write_json_wide if wide_mode else write_json
                 row_count, unique_paths = writer(result, sink, indent=indent)
@@ -377,9 +353,7 @@ def query(
     metavar="RESOLUTION",
     help="Sample window: integer seconds or time expression (1s, 1m, 1h, 1d)",
 )
-@click.option(
-    "--context", "-c", default="vessels.self", show_default=True, help="SignalK context"
-)
+@click.option("--context", "-c", default="vessels.self", show_default=True, help="SignalK context")
 @_provider_options
 @click.option(
     "--format",
@@ -436,10 +410,7 @@ def cardinality(
             sys.exit(1)
 
         with _exit_on_error("fetching history"):
-            stat_rows = [
-                cardinality_text(r)
-                for r in client.cardinality_rows(resolved, time, resolution=resolution)
-            ]
+            stat_rows = [cardinality_text(r) for r in client.cardinality_rows(resolved, time, resolution=resolution)]
 
         if fmt == "json":
             click.echo(json.dumps(stat_rows, indent=2))
@@ -462,9 +433,7 @@ def cardinality(
 @_host_option
 @_time_options
 @_provider_options
-@click.option(
-    "--context", "-c", default="vessels.self", show_default=True, help="SignalK context"
-)
+@click.option("--context", "-c", default="vessels.self", show_default=True, help="SignalK context")
 @click.option(
     "--format",
     "fmt",
@@ -537,9 +506,7 @@ def list_providers(host: str | None, fmt: str, bare: bool) -> None:
             providers = client.providers()
 
         if fmt == "json":
-            rows = [
-                {"provider": pid, **info} for pid, info in sorted(providers.items())
-            ]
+            rows = [{"provider": pid, **info} for pid, info in sorted(providers.items())]
             click.echo(json.dumps(rows))
         else:
             writer = csv.writer(sys.stdout)

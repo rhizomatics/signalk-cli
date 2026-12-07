@@ -68,9 +68,7 @@ def test_write_csv_rows_row_count_and_content():
 
 def test_write_csv_rows_include_meta():
     sink = io.StringIO()
-    count = write_csv_rows(
-        _rows(DELTA_WITH_META, include_meta=True), sink, include_meta=True
-    )
+    count = write_csv_rows(_rows(DELTA_WITH_META, include_meta=True), sink, include_meta=True)
     assert count == 2
     assert ",meta," in sink.getvalue()
 
@@ -101,9 +99,7 @@ def test_write_json_rows_writes_json_lines():
 
 def test_write_json_rows_include_meta():
     sink = io.StringIO()
-    count = write_json_rows(
-        _rows(DELTA_WITH_META, include_meta=True), sink, include_meta=True
-    )
+    count = write_json_rows(_rows(DELTA_WITH_META, include_meta=True), sink, include_meta=True)
     assert count == 2
     lines = [json.loads(line) for line in sink.getvalue().splitlines()]
     assert [row["kind"] for row in lines] == ["value", "meta"]

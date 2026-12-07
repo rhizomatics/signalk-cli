@@ -27,9 +27,7 @@ def _duration_to_timedelta(duration: str) -> timedelta:
     m = _DURATION_RE.match(duration)
     if not m:
         raise ValueError(f"Cannot parse duration: {duration!r}")
-    years, months, weeks, days, hours, minutes = (
-        int(m.group(i) or 0) for i in range(1, 7)
-    )
+    years, months, weeks, days, hours, minutes = (int(m.group(i) or 0) for i in range(1, 7))
     secs = float(m.group(7) or 0)
     return timedelta(
         days=years * 365 + months * 30 + weeks * 7 + days,

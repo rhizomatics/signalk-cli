@@ -158,9 +158,7 @@ class HistoryResult:
     @property
     def paths(self) -> list[str]:
         """Distinct paths in the response, in the order the server listed them."""
-        return list(
-            dict.fromkeys(v.get("path", "") for v in self.payload.get("values", []))
-        )
+        return list(dict.fromkeys(v.get("path", "") for v in self.payload.get("values", [])))
 
     def to_arrow(self, shape: Shape | None = None) -> ArrowTable:
         """Convert to a table; see [`query()`][signalk_cli.history.api.HistoryClient.query] for the two shapes.
@@ -171,13 +169,9 @@ class HistoryResult:
         """
         if (shape or ("wide" if self.wide else "long")) == "wide":
             timestamps, paths, cols = _results.wide_rows(self.payload)
-            return ArrowTable.from_rows(
-                timestamps, {"path": paths, **cols}, text_columns=["path"]
-            )
+            return ArrowTable.from_rows(timestamps, {"path": paths, **cols}, text_columns=["path"])
         timestamps, paths, values = _results.long_rows(self.payload)
-        return ArrowTable.from_rows(
-            timestamps, {"path": paths, "value": values}, text_columns=["path"]
-        )
+        return ArrowTable.from_rows(timestamps, {"path": paths, "value": values}, text_columns=["path"])
 
     def cardinality(self) -> list[dict[str, Any]]:
         """Per-path statistics; see [`cardinality()`][signalk_cli.history.api.HistoryClient.cardinality]."""
@@ -185,9 +179,7 @@ class HistoryResult:
 
 
 def _cardinality_table(rows: list[dict[str, Any]]) -> ArrowTable:
-    columns: dict[str, tuple[list[Any], Any]] = {
-        "path": ([r["path"] for r in rows], na.string())
-    }
+    columns: dict[str, tuple[list[Any], Any]] = {"path": ([r["path"] for r in rows], na.string())}
     for col in _results.CARDINALITY_COLUMNS[1:]:
         values = [r[col] for r in rows]
         if col in ("min", "max", "average"):
@@ -329,9 +321,7 @@ class HistoryClient:
                     pass
         return self._provider
 
-    def request_params(
-        self, time: TimeRange | None = None, **extra: Any
-    ) -> dict[str, Any]:
+    def request_params(self, time: TimeRange | None = None, **extra: Any) -> dict[str, Any]:
         """Query parameters for a request: the time range, provider, and any extras given.
 
         Useful with [`fetch()`][signalk_cli.history.api.HistoryClient.fetch]; `None` extras are left out.
@@ -352,9 +342,7 @@ class HistoryClient:
         """Paths with data in the time range, sorted."""
         return sorted(self._get_json("paths", self.request_params(time)))
 
-    def expand_paths(
-        self, patterns: Sequence[str], time: TimeRange | None = None
-    ) -> list[str]:
+    def expand_paths(self, patterns: Sequence[str], time: TimeRange | None = None) -> list[str]:
         """Expand glob/regex patterns to the matching paths with data in the time range.
 
         Only fetches the server's path list if there's a pattern to match.
@@ -497,9 +485,7 @@ class HistoryClient:
         `max`, `average`. `min`/`max`/`average` are null unless every
         value of the path is a number.
         """
-        return _cardinality_table(
-            self.cardinality_rows(paths, time, resolution=resolution, context=context)
-        )
+        return _cardinality_table(self.cardinality_rows(paths, time, resolution=resolution, context=context))
 
     def cardinality_rows(
         self,

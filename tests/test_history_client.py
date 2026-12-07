@@ -65,9 +65,7 @@ class FakeSession:
 def _client(routes=None, **kwargs) -> tuple[HistoryClient, FakeSession]:
     session = FakeSession(routes or {})
     kwargs.setdefault("provider", "testdb")
-    return HistoryClient(
-        HOST, session=cast(niquests.Session, session), **kwargs
-    ), session
+    return HistoryClient(HOST, session=cast(niquests.Session, session), **kwargs), session
 
 
 def _http_error(status: int, body: dict[str, Any]) -> niquests.HTTPError:
@@ -87,11 +85,7 @@ def _http_error(status: int, body: dict[str, Any]) -> niquests.HTTPError:
 def test_build_path_specs_wide_by_default():
     spec, wide = build_path_specs(["navigation.speedOverGround"])
     assert wide is True
-    assert spec == (
-        "navigation.speedOverGround:min,"
-        "navigation.speedOverGround:average,"
-        "navigation.speedOverGround:max"
-    )
+    assert spec == ("navigation.speedOverGround:min,navigation.speedOverGround:average,navigation.speedOverGround:max")
 
 
 def test_build_path_specs_position_uses_mid():
@@ -154,9 +148,7 @@ def test_match_paths_no_match_warns(caplog):
 
 
 def test_match_paths_inline_spec_is_literal():
-    assert match_paths(["navigation.speedOverGround:sma:5"], []) == [
-        "navigation.speedOverGround:sma:5"
-    ]
+    assert match_paths(["navigation.speedOverGround:sma:5"], []) == ["navigation.speedOverGround:sma:5"]
 
 
 # ---------------------------------------------------------------------------
@@ -243,9 +235,7 @@ def test_default_provider_failure_warns_and_omits_provider(caplog):
 
 def test_provider_cache_written_and_read(tmp_path, monkeypatch):
     monkeypatch.setattr("signalk_cli.history.api.CACHE_DIR", tmp_path)
-    first, _ = _client(
-        {"_providers/_default": {"id": "parquet"}}, provider=None, cache=True
-    )
+    first, _ = _client({"_providers/_default": {"id": "parquet"}}, provider=None, cache=True)
     assert first.provider == "parquet"
     assert (tmp_path / "http___boat_3000.provider").read_text() == "parquet"
 
@@ -265,9 +255,7 @@ def test_provider_cache_unwritable_is_ignored(tmp_path, monkeypatch):
     blocker = tmp_path / "file"
     blocker.write_text("")
     monkeypatch.setattr("signalk_cli.history.api.CACHE_DIR", blocker / "sub")
-    client, _ = _client(
-        {"_providers/_default": {"id": "parquet"}}, provider=None, cache=True
-    )
+    client, _ = _client({"_providers/_default": {"id": "parquet"}}, provider=None, cache=True)
     assert client.provider == "parquet"
 
 
@@ -356,9 +344,7 @@ def test_request_params_drops_none_extras():
 
 def test_value_params():
     client, _ = _client(context="vessels.other")
-    params, wide = client.value_params(
-        ["nav.sog"], HOUR, aggregation="sma", samples=3, resolution="1m"
-    )
+    params, wide = client.value_params(["nav.sog"], HOUR, aggregation="sma", samples=3, resolution="1m")
     assert wide is False
     assert params == {
         "from": "2026-05-27T10:00:00Z",
@@ -378,9 +364,7 @@ def test_value_params_context_override():
 
 def test_value_params_date_duration_expanded():
     client, _ = _client()
-    params, _ = client.value_params(
-        ["nav.sog"], TimeRange(start="2026-05-27T00:00:00Z", duration="P1D")
-    )
+    params, _ = client.value_params(["nav.sog"], TimeRange(start="2026-05-27T00:00:00Z", duration="P1D"))
     assert (params["from"], params["to"]) == (
         "2026-05-27T00:00:00Z",
         "2026-05-28T00:00:00Z",
@@ -401,9 +385,7 @@ def test_values_expands_patterns_then_fetches():
     assert result.wide is True
     assert result.payload == WIDE_RESULT
     assert session.endpoints() == ["paths", "values"]
-    assert session.params("values")["paths"].startswith(
-        "navigation.speedOverGround:min"
-    )
+    assert session.params("values")["paths"].startswith("navigation.speedOverGround:min")
 
 
 def test_values_expand_false_sends_patterns_as_given():
@@ -489,9 +471,7 @@ def test_result_paths():
 def test_cardinality_table():
     pa = _pa()
     client, session = _client({"values": CARDINALITY_NARROW_RESULT})
-    t = pa.table(
-        client.cardinality(["navigation.speedOverGround"], HOUR, resolution=60)
-    )
+    t = pa.table(client.cardinality(["navigation.speedOverGround"], HOUR, resolution=60))
     assert t.column_names == [
         "path",
         "distinct_values",

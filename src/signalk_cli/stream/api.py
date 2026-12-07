@@ -99,10 +99,7 @@ def source_matches(source: str, patterns: Sequence[str]) -> bool:
     """
     if not patterns:
         return True
-    return any(
-        fnmatch.fnmatch(source, p if any(c in p for c in "*?[") else f"*{p}*")
-        for p in patterns
-    )
+    return any(fnmatch.fnmatch(source, p if any(c in p for c in "*?[") else f"*{p}*") for p in patterns)
 
 
 def _update_source(update: dict[str, Any]) -> str:
@@ -137,9 +134,7 @@ class DeltaMessage:
     text: str
     payload: dict[str, Any]
 
-    def rows(
-        self, *, include_meta: bool = False, sources: Sequence[str] = ()
-    ) -> list[DeltaRow]:
+    def rows(self, *, include_meta: bool = False, sources: Sequence[str] = ()) -> list[DeltaRow]:
         """Flatten into rows, one per value.
 
         Args:
@@ -172,15 +167,10 @@ class DeltaMessage:
 
     def matches_sources(self, sources: Sequence[str]) -> bool:
         """True if any update in the message comes from a matching `$source`."""
-        return not sources or any(
-            source_matches(_update_source(u), sources)
-            for u in self.payload.get("updates", [])
-        )
+        return not sources or any(source_matches(_update_source(u), sources) for u in self.payload.get("updates", []))
 
 
-def rows_to_arrow(
-    rows: Sequence[DeltaRow], *, include_meta: bool = False
-) -> ArrowTable:
+def rows_to_arrow(rows: Sequence[DeltaRow], *, include_meta: bool = False) -> ArrowTable:
     """Convert delta rows to a table: UTC `timestamp`, `context`, `source`,
     `path`, `kind` (only with `include_meta`) and `value`.
 
@@ -196,9 +186,7 @@ def rows_to_arrow(
     if include_meta:
         columns["kind"] = [r.kind for r in rows]
     columns["value"] = [r.value for r in rows]
-    return ArrowTable.from_rows(
-        [r.timestamp or None for r in rows], columns, text_columns=text
-    )
+    return ArrowTable.from_rows([r.timestamp or None for r in rows], columns, text_columns=text)
 
 
 # ---------------------------------------------------------------------------
@@ -364,8 +352,7 @@ class StreamClient:
         ws = resp.extension
         if ws is None:
             raise SignalKError(
-                f"{self.host} did not accept a WebSocket connection "
-                "(is niquests installed with the 'ws' extra?)"
+                f"{self.host} did not accept a WebSocket connection (is niquests installed with the 'ws' extra?)"
             )
         message = build_subscribe_message(
             self.context,

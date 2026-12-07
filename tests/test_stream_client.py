@@ -47,10 +47,7 @@ def test_to_ws_url_http_to_ws():
 
 
 def test_to_ws_url_https_to_wss():
-    assert (
-        to_ws_url("https://boat.example.com")
-        == "wss://boat.example.com/signalk/v1/stream"
-    )
+    assert to_ws_url("https://boat.example.com") == "wss://boat.example.com/signalk/v1/stream"
 
 
 def test_to_ws_url_ignores_path_and_trailing_slash():
@@ -63,9 +60,7 @@ def test_to_ws_url_ignores_path_and_trailing_slash():
 
 
 def test_build_subscribe_message_with_paths():
-    msg = build_subscribe_message(
-        "vessels.self", ["navigation.speedOverGround", "environment.*"]
-    )
+    msg = build_subscribe_message("vessels.self", ["navigation.speedOverGround", "environment.*"])
     assert msg == {
         "context": "vessels.self",
         "subscribe": [
@@ -114,18 +109,12 @@ def test_build_subscribe_message_with_period_and_policy():
 
 
 def test_build_subscribe_message_min_period_only_when_given():
-    msg = build_subscribe_message(
-        "vessels.self", ["nav.sog"], policy="instant", min_period_ms=200
-    )
-    assert msg["subscribe"] == [
-        {"path": "nav.sog", "policy": "instant", "minPeriod": 200}
-    ]
+    msg = build_subscribe_message("vessels.self", ["nav.sog"], policy="instant", min_period_ms=200)
+    assert msg["subscribe"] == [{"path": "nav.sog", "policy": "instant", "minPeriod": 200}]
 
 
 def test_build_subscribe_message_extras_applied_to_every_path():
-    msg = build_subscribe_message(
-        "vessels.self", ["nav.sog", "nav.cog"], period_ms=5000
-    )
+    msg = build_subscribe_message("vessels.self", ["nav.sog", "nav.cog"], period_ms=5000)
     assert msg["subscribe"] == [
         {"path": "nav.sog", "period": 5000},
         {"path": "nav.cog", "period": 5000},
@@ -309,9 +298,7 @@ def test_messages_skip_non_object_json():
 def test_iterating_stream_yields_messages():
     ws = make_ws([json.dumps(DELTA_SINGLE_VALUE), None])
     messages = list(DeltaStream(ws))
-    assert messages == [
-        DeltaMessage(json.dumps(DELTA_SINGLE_VALUE), DELTA_SINGLE_VALUE)
-    ]
+    assert messages == [DeltaMessage(json.dumps(DELTA_SINGLE_VALUE), DELTA_SINGLE_VALUE)]
 
 
 def test_connection_lost_raises_signalk_error():
@@ -361,9 +348,7 @@ def test_rows_to_arrow_types():
 
 def test_rows_to_arrow_include_meta_and_json_values():
     pa = pytest.importorskip("pyarrow")
-    t = pa.table(
-        rows_to_arrow(_msg(DELTA_WITH_META).rows(include_meta=True), include_meta=True)
-    )
+    t = pa.table(rows_to_arrow(_msg(DELTA_WITH_META).rows(include_meta=True), include_meta=True))
     assert t.column_names == ["timestamp", "context", "source", "path", "kind", "value"]
     assert t.schema.field("value").type == pa.string()
     assert t.column("value").to_pylist() == [
@@ -397,21 +382,15 @@ def _session(ws) -> MagicMock:
 
 def _client(ws, **kwargs) -> tuple[StreamClient, MagicMock]:
     session = _session(ws)
-    return StreamClient(
-        "boat:3000", session=cast(niquests.Session, session), **kwargs
-    ), session
+    return StreamClient("boat:3000", session=cast(niquests.Session, session), **kwargs), session
 
 
 def test_open_connects_and_subscribes():
     ws = make_ws([])
     client, session = _client(ws, context="vessels.*", subscribe="self")
-    stream = client.open(
-        ["navigation.*"], policy="instant", period=None, min_period=0.5, timeout=None
-    )
+    stream = client.open(["navigation.*"], policy="instant", period=None, min_period=0.5, timeout=None)
     assert isinstance(stream, DeltaStream)
-    session.get.assert_called_once_with(
-        "ws://boat:3000/signalk/v1/stream", params={"subscribe": "self"}, timeout=None
-    )
+    session.get.assert_called_once_with("ws://boat:3000/signalk/v1/stream", params={"subscribe": "self"}, timeout=None)
     assert json.loads(ws.send_payload.call_args[0][0]) == {
         "context": "vessels.*",
         "subscribe": [{"path": "navigation.*", "policy": "instant", "minPeriod": 500}],
@@ -448,9 +427,7 @@ def test_open_without_websocket_extension():
 def test_collect_reads_count_then_closes():
     ws = make_ws([json.dumps(HELLO_MESSAGE)] + [json.dumps(DELTA_MULTI_SOURCE)] * 3)
     client, _ = _client(ws)
-    table = client.collect(
-        ["navigation.speedOverGround"], count=2, sources=("Teltonika",)
-    )
+    table = client.collect(["navigation.speedOverGround"], count=2, sources=("Teltonika",))
     assert table.num_rows == 2
     assert table.to_pydict()["source"] == ["Teltonika.GP", "Teltonika.GP"]
     ws.close.assert_called_once()

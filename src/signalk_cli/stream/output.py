@@ -31,9 +31,7 @@ def write_csv_header(sink: IO[str], *, include_meta: bool = False) -> None:
     sink.flush()
 
 
-def write_csv_rows(
-    rows: Sequence[DeltaRow], sink: IO[str], *, include_meta: bool = False
-) -> int:
+def write_csv_rows(rows: Sequence[DeltaRow], sink: IO[str], *, include_meta: bool = False) -> int:
     """Write rows as CSV lines. Returns the number of rows written."""
     writer = csv.writer(sink)
     for row in rows:
@@ -42,9 +40,7 @@ def write_csv_rows(
     return len(rows)
 
 
-def write_json_rows(
-    rows: Sequence[DeltaRow], sink: IO[str], *, include_meta: bool = False
-) -> int:
+def write_json_rows(rows: Sequence[DeltaRow], sink: IO[str], *, include_meta: bool = False) -> int:
     """Write rows as JSON Lines (one row object per line). Returns row count."""
     cols = columns(include_meta)
     for row in rows:

@@ -42,9 +42,7 @@ def _cell(row: list[Any], col_idx: int) -> Any:
 
 
 def _paths_by_column(payload: dict[str, Any]) -> list[str]:
-    return [
-        col.get("path", f"col_{i}") for i, col in enumerate(payload.get("values", []))
-    ]
+    return [col.get("path", f"col_{i}") for i, col in enumerate(payload.get("values", []))]
 
 
 # ---------------------------------------------------------------------------
@@ -119,11 +117,7 @@ def wide_rows(
             if sample is not None:
                 break
         path_is_array[path] = isinstance(sample, list)
-        path_cols[path] = (
-            _array_col_names(path, len(sample))
-            if isinstance(sample, list)
-            else WIDE_SCALAR_COLUMNS
-        )
+        path_cols[path] = _array_col_names(path, len(sample)) if isinstance(sample, list) else WIDE_SCALAR_COLUMNS
 
     all_cols: list[str] = []
     for cols in path_cols.values():
@@ -140,11 +134,7 @@ def wide_rows(
             cells: dict[str, Any] = {}
             if path_is_array[path]:
                 arr = next(
-                    (
-                        v
-                        for v in (_cell(row, i) for i in methods.values())
-                        if v is not None
-                    ),
+                    (v for v in (_cell(row, i) for i in methods.values()) if v is not None),
                     None,
                 )
                 if arr is None:
@@ -176,9 +166,7 @@ def _distinct_2dp(vals: list[Any]) -> int | None:
     if all(_is_number(v) for v in vals):
         return len({round(float(v), 2) for v in vals})
     if isinstance(vals[0], list):
-        return len(
-            {tuple(round(x, 2) if _is_number(x) else x for x in v) for v in vals}
-        )
+        return len({tuple(round(x, 2) if _is_number(x) else x for x in v) for v in vals})
     return None
 
 
@@ -216,12 +204,7 @@ def cardinality(payload: dict[str, Any]) -> list[dict[str, Any]]:
             {
                 "path": path,
                 "distinct_values": len(
-                    {
-                        json.dumps(v, sort_keys=True)
-                        if isinstance(v, (dict, list))
-                        else str(v)
-                        for v in pv
-                    }
+                    {json.dumps(v, sort_keys=True) if isinstance(v, (dict, list)) else str(v) for v in pv}
                 ),
                 "distinct_values_2_decimal_places": _distinct_2dp(pv),
                 "nulls": nulls[path],

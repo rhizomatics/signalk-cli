@@ -90,9 +90,7 @@ class ArrowTable:
         except `text_columns`, which are always strings so an empty result
         keeps the same schema.
         """
-        built: dict[str, tuple[list[Any], Any]] = {
-            timestamp_name: ([_epoch_us(t) for t in timestamps], _TIMESTAMP)
-        }
+        built: dict[str, tuple[list[Any], Any]] = {timestamp_name: ([_epoch_us(t) for t in timestamps], _TIMESTAMP)}
         for name, values in columns.items():
             if name in text_columns:
                 built[name] = ([as_text(v) for v in values], na.string())
@@ -120,14 +118,9 @@ class ArrowTable:
         return {name: list(values) for name, values in self._columns.items()}
 
     def _batch(self) -> Any:
-        children = [
-            na.c_array(values, self._types[name])
-            for name, values in self._columns.items()
-        ]
+        children = [na.c_array(values, self._types[name]) for name, values in self._columns.items()]
         schema = na.struct({name: self._types[name] for name in self._columns})
-        return na.c_array_from_buffers(
-            schema, self._num_rows, [None], children=children
-        )
+        return na.c_array_from_buffers(schema, self._num_rows, [None], children=children)
 
     def __arrow_c_schema__(self) -> CapsuleType:
         capsule: CapsuleType = na.c_schema(
@@ -135,9 +128,7 @@ class ArrowTable:
         ).__arrow_c_schema__()
         return capsule
 
-    def __arrow_c_stream__(
-        self, requested_schema: CapsuleType | None = None
-    ) -> CapsuleType:
+    def __arrow_c_stream__(self, requested_schema: CapsuleType | None = None) -> CapsuleType:
         stream = na.ArrayStream(self._batch())
         capsule: CapsuleType = stream.__arrow_c_stream__(requested_schema)
         return capsule
@@ -149,7 +140,5 @@ def write_feather(table: ArrowTable, output: str) -> None:
         import pyarrow as pa
         from pyarrow import feather
     except ImportError:
-        raise ImportError(
-            "pyarrow is required for Feather output: pip install 'signalk-cli[feather]'"
-        ) from None
+        raise ImportError("pyarrow is required for Feather output: pip install 'signalk-cli[feather]'") from None
     feather.write_feather(pa.table(table), output)
