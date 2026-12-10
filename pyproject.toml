@@ -149,6 +149,7 @@ ignore_missing_imports = true
 allowed-unresolved-imports = ["pyarrow", "pyarrow.**"]
 
 [tool.uv]
+prerelease = "disallow"
 compile-bytecode = true
 managed = true
 exclude-newer = "7 days"
