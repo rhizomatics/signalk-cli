@@ -41,18 +41,20 @@ These are the ones that apply to SignalK products.
   privilege, scanned-clean.
 - [Secrets][13]: No plaintext secrets; agents reach production only through a short lease a human opens.
 - [Security escalation][14]: Which security alerts reach the maintainer, and which are the platform's to fix.
+- [Translations][15]: Where an app's translations live, keeping languages in step, and spell checking without flagging
+  other languages.
 
 ## Python
 
-- [Python Stack][15]: Preferred Python packages for new projects, with an exemplar repo and accepted alternatives.
-- [Python Versions][16]: Which Python versions to support, for PyPI libraries, Docker images and Home Assistant
+- [Python Stack][16]: Preferred Python packages for new projects, with an exemplar repo and accepted alternatives.
+- [Python Versions][17]: Which Python versions to support, for PyPI libraries, Docker images and Home Assistant
   components.
 
 ## How it is delivered
 
-- [npm][17]: Node packages in the org's npm namespace, staged by CI and approved by hand on npmjs.com.
-- [PyPI][18]: Python packages on PyPI by trusted publishing; pre-releases go to TestPyPI.
-- [Website][19]: Websites and product docs on GitHub Pages, with build and deploy permissions split.
+- [npm][18]: Node packages in the org's npm namespace, staged by CI and approved by hand on npmjs.com.
+- [PyPI][19]: Python packages on PyPI by trusted publishing; pre-releases go to TestPyPI.
+- [Website][20]: Websites and product docs on GitHub Pages, with build and deploy permissions split.
 
 [policies]: https://hq.rhizomatics.org.uk/policies/
 [1]: https://hq.rhizomatics.org.uk/policies/signalk-alignment/
@@ -69,8 +71,9 @@ These are the ones that apply to SignalK products.
 [12]: https://hq.rhizomatics.org.uk/policies/release_workflows/
 [13]: https://hq.rhizomatics.org.uk/policies/secrets/
 [14]: https://hq.rhizomatics.org.uk/policies/security_escalation/
-[15]: https://hq.rhizomatics.org.uk/policies/python_stack/
-[16]: https://hq.rhizomatics.org.uk/policies/python_versions/
-[17]: https://hq.rhizomatics.org.uk/policies/distributions/npm/
-[18]: https://hq.rhizomatics.org.uk/policies/distributions/pypi/
-[19]: https://hq.rhizomatics.org.uk/policies/distributions/website/
+[15]: https://hq.rhizomatics.org.uk/policies/translations/
+[16]: https://hq.rhizomatics.org.uk/policies/python_stack/
+[17]: https://hq.rhizomatics.org.uk/policies/python_versions/
+[18]: https://hq.rhizomatics.org.uk/policies/distributions/npm/
+[19]: https://hq.rhizomatics.org.uk/policies/distributions/pypi/
+[20]: https://hq.rhizomatics.org.uk/policies/distributions/website/
