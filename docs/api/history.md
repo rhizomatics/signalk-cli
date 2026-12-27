@@ -1,6 +1,7 @@
 ---
 title: History API reference
 description: Reference for signalk_cli.history — HistoryClient, HistoryResult, TimeRange and path helpers.
+icon: material/history
 ---
 
 # History API reference

@@ -1,8 +1,3 @@
----
-title: SignalK CLI
-description: Command line access to SignalK APIs and streaming data, for piping within console, or export to CSV, JSON or Apache Arrow Feather for dataframe analysis.
----
-
 # v3.0.2
 ## 🚨 Breaking changes
 - Minimum Python patch versions raised to those bundling the eMudhra certificate distrust fix: 3.13.17, 3.14.9 or 3.15.1

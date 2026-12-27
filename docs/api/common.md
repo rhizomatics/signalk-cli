@@ -1,6 +1,7 @@
 ---
 title: Tables, errors and discovery
 description: Reference for ArrowTable, SignalKError and discover_host, shared by the history and streaming APIs.
+icon: material/table
 ---
 
 # Tables, errors and discovery

@@ -1,6 +1,7 @@
 ---
 title: Streaming API reference
 description: Reference for signalk_cli.stream — StreamClient, DeltaStream, DeltaMessage and DeltaRow.
+icon: material/broadcast
 ---
 
 # Streaming API reference
