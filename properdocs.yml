@@ -15,8 +15,14 @@ nav:
       - Tables, errors and discovery: api/common.md
   - What's New: changelog.md
   - Developer:
+      - developer/index.md
       - Policies and Standards: developer/policies.md
       - Coverage: developer/coverage.md
+
+# included by root_includes.py, so serve rebuilds when they change
+watch:
+  - README.md
+  - CHANGELOG.md
 
 theme:
   name: materialx
@@ -55,6 +61,7 @@ hooks:
   - docs_hooks/child_pills.py
   - docs_hooks/external_links.py
   - docs_hooks/serve_link_check.py
+  - docs_hooks/root_includes.py
 
 extra:
   social:
@@ -70,11 +77,6 @@ plugins:
       prompt_literal_start:
         - '$'
         - '>>>'
-  - mkdocs-homepage-copier:
-      extras:
-        - src: CHANGELOG.md
-          dest: docs/changelog.md
-          copy: true
   - tags:
       tags: false
   - meta-descriptions

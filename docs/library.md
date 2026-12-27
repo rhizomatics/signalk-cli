@@ -1,6 +1,7 @@
 ---
 title: Python library
 description: Use signalk-cli as a Python library to query SignalK history and live data into polars, pandas, pyarrow or DuckDB dataframes.
+icon: material/language-python
 ---
 
 # Python library

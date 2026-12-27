@@ -69,7 +69,6 @@ docs=[
     "mkdocs-pagetree-plugin",
     "mkdocs-coverage",
     "pymdown-extensions",
-    "mkdocs-homepage-copier",
     "mkdocs-meta-descriptions-plugin",
     "termynal",
     "pillow>=13.0.0",
