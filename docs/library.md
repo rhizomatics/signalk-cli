@@ -113,7 +113,7 @@ Row values keep their JSON types. Filter by source with `sources=("Teltonika",)`
 
 ## Errors and logging
 
-Failed requests raise [`SignalKError`][signalk_cli.SignalKError], carrying the server's error message and HTTP `status_code`.
+Failed requests raise [`SignalKError`][signalk_cli.SignalKError], carrying the server's error message and HTTP `status_code`. Where there's a likely fix, it's added as a [note](https://docs.python.org/3/library/exceptions.html#BaseException.add_note), shown at the end of the traceback.
 
 Progress messages and warnings (such as a pattern matching no paths) go to the `signalk_cli` logger, which is silent unless your application configures logging:
 

@@ -270,11 +270,18 @@ class HistoryClient:
             )
             resp.raise_for_status()
         except niquests.RequestException as e:
-            raise SignalKError.from_request(e) from e
+            err = SignalKError.from_request(e)
+            if err.status_code == 404:
+                err.add_note(f"The server may be too old to have the v2 History API ({self.base_url}).")
+            raise err from e
         return resp
 
     def _get_json(self, endpoint: str, params: dict[str, Any] | None = None) -> Any:
-        return self.fetch(endpoint, params).json()
+        resp = self.fetch(endpoint, params)
+        try:
+            return resp.json()
+        except niquests.JSONDecodeError as e:
+            raise SignalKError(f"The reply from {self.base_url}/{endpoint} was not JSON") from e
 
     # -- providers ----------------------------------------------------------
 
@@ -284,8 +291,16 @@ class HistoryClient:
         return providers
 
     def default_provider(self) -> str:
-        """The id of the server's default history provider."""
-        provider_id: str = self._get_json("_providers/_default")["id"]
+        """The id of the server's default history provider.
+
+        Raises:
+            SignalKError: If the request fails, or the server has no default provider.
+        """
+        reply = self._get_json("_providers/_default")
+        # With no provider registered, the server answers 200 without an id
+        provider_id: str | None = reply.get("id") if isinstance(reply, dict) else None
+        if not provider_id:
+            raise SignalKError("the server has no default history provider")
         return provider_id
 
     def _provider_cache_file(self) -> Path:

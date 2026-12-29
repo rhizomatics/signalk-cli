@@ -300,6 +300,23 @@ def test_deltas_connection_error(runner, mocker):
     assert "Error connecting to stream" in result.output
 
 
+def test_deltas_connection_error_shown_if_bare(runner, mocker):
+    import niquests
+
+    mocker.patch("niquests.Session.get", side_effect=niquests.ConnectionError("refused"))
+    result = runner.invoke(cli, ["deltas", HOST, "--bare", "nav.sog"])
+    assert result.exit_code == 1
+    assert "Error connecting to stream: refused\n  Check the address given by --host" in result.stderr
+
+
+def test_deltas_connection_lost_shown_if_bare(runner, mocker):
+    import niquests
+
+    _mock_open_stream(mocker, make_ws([niquests.ReadTimeout("timed out")]))
+    result = runner.invoke(cli, ["deltas", HOST, "--bare", "--follow"])
+    assert result.stderr == "Stream connection lost: timed out\n"
+
+
 # ---------------------------------------------------------------------------
 # --output / feather
 # ---------------------------------------------------------------------------
