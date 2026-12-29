@@ -306,7 +306,8 @@ def test_query_reply_not_json(runner, mocker):
     mocker.patch("niquests.Session.get", return_value=resp)
     result = runner.invoke(cli, ["query", *BASE_ARGS, LITERAL_PATH])
     assert result.exit_code == 1
-    assert "Error fetching history" in result.stderr
+    assert "Error fetching history: The reply from" in result.stderr
+    assert "was not JSON" in result.stderr
 
 
 @pytest.mark.parametrize("option", ["--from", "--to"])

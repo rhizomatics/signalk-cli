@@ -301,11 +301,13 @@ def query(
             sys.stdout.write("\n")
             return
 
+        result: Any = None
+        text = ""
         with exit_on_error("fetching history"):
-            resp = client.fetch("values", params)
-            result: Any = None
-            if fmt != "raw" or pretty:
-                result = resp.json()
+            if fmt == "raw" and not pretty:
+                text = client.fetch("values", params).text or ""
+            else:
+                result = client.get_json("values", params)
 
         indent = 2 if pretty else None
 
@@ -317,7 +319,8 @@ def query(
             return
 
         if fmt == "raw":
-            text = json.dumps(result, indent=indent) if pretty else (resp.text or "")
+            if pretty:
+                text = json.dumps(result, indent=indent)
             if out_file is not None:
                 Path(out_file).write_text(text)
                 click.echo(f"Wrote {output}", err=True)
