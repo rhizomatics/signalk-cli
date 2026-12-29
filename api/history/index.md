@@ -98,6 +98,20 @@ GET a History API endpoint (e.g. `"values"`, `"paths"`) and return the response.
 
 A low-level escape hatch for callers that want the raw response body; the other methods are usually more convenient.
 
+### get_json
+
+```python
+get_json(
+    endpoint: str, params: dict[str, Any] | None = None
+) -> Any
+```
+
+Fetch a History API endpoint and decode its JSON reply.
+
+Raises:
+
+- `SignalKError` – If the request fails, or the reply isn’t JSON.
+
 ### providers
 
 ```python
@@ -113,6 +127,10 @@ default_provider() -> str
 ```
 
 The id of the server’s default history provider.
+
+Raises:
+
+- `SignalKError` – If the request fails, or the server has no default provider.
 
 ### request_params
 

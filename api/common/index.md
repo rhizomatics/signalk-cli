@@ -53,6 +53,8 @@ Bases: `Exception`
 
 A request to a SignalK server failed.
 
+Suggestions for fixing it, if there are any, are added as notes (`__notes__`), which Python shows at the end of a traceback.
+
 Attributes:
 
 - **`status_code`** – HTTP status of the failed response, or None if the server couldn’t be reached.

@@ -177,7 +177,7 @@ python -m signalk_cli.history query [OPTIONS] PATH...
 | `--no-header`                        | —                        | Suppress the CSV header row                                                                                                                                                             |
 | `-o / --output [FILE]`               | stdout                   | Write to a file. Omit the filename (`--output` alone) to auto-name as `signalk-history-<server>-<timestamp>.<ext>`. Use `-` for stdout explicitly. Feather cannot be written to stdout. |
 | `--pretty`                           | —                        | Pretty-print JSON output with indentation. **Warning:** disables streaming; the full response is buffered in memory before writing.                                                     |
-| `--bare`                             | —                        | Print to stdout with **no informational messages** (server, provider, progress, row count). Ideal for piping to other tools. Not supported with feather.                                |
+| `--bare`                             | —                        | Print to stdout with **no informational messages** (server, provider, progress, row count). Errors still go to stderr. Ideal for piping to other tools. Not supported with feather.     |
 
 If no time range is given, the tool defaults to the hour ending now.
 
@@ -503,7 +503,7 @@ So there are two different ways to see every vessel, and they’re not interchan
 | `-o, --output [FILE]`                        | stdout                                  | Write to a file. Omit the filename (`--output` alone) to auto-name as `signalk-stream-<server>-<timestamp>.<ext>`. Required for `--format feather`.                                                                                                                                                                                                                                             |
 | `-f, --follow`                               | —                                       | Keep streaming until interrupted (Ctrl-C) or `--count` is reached. Without this, print the next message then exit.                                                                                                                                                                                                                                                                              |
 | `-n, --count N`                              | 1 without `--follow`, unlimited with it | Number of delta messages to output                                                                                                                                                                                                                                                                                                                                                              |
-| `--bare`                                     | —                                       | Print to stdout with **no informational messages**. Ideal for piping to other tools.                                                                                                                                                                                                                                                                                                            |
+| `--bare`                                     | —                                       | Print to stdout with **no informational messages**. Errors still go to stderr. Ideal for piping to other tools.                                                                                                                                                                                                                                                                                 |
 
 #### Output formats
 
@@ -687,7 +687,7 @@ Row values keep their JSON types. Filter by source with `sources=("Teltonika",)`
 
 ## Errors and logging
 
-Failed requests raise SignalKError, carrying the server’s error message and HTTP `status_code`.
+Failed requests raise SignalKError, carrying the server’s error message and HTTP `status_code`. Where there’s a likely fix, it’s added as a [note](https://docs.python.org/3/library/exceptions.html#BaseException.add_note), shown at the end of the traceback.
 
 Progress messages and warnings (such as a pattern matching no paths) go to the `signalk_cli` logger, which is silent unless your application configures logging:
 
@@ -801,6 +801,20 @@ GET a History API endpoint (e.g. `"values"`, `"paths"`) and return the response.
 
 A low-level escape hatch for callers that want the raw response body; the other methods are usually more convenient.
 
+### get_json
+
+```python
+get_json(
+    endpoint: str, params: dict[str, Any] | None = None
+) -> Any
+```
+
+Fetch a History API endpoint and decode its JSON reply.
+
+Raises:
+
+- `SignalKError` – If the request fails, or the reply isn’t JSON.
+
 ### providers
 
 ```python
@@ -816,6 +830,10 @@ default_provider() -> str
 ```
 
 The id of the server’s default history provider.
+
+Raises:
+
+- `SignalKError` – If the request fails, or the server has no default provider.
 
 ### request_params
 
@@ -1405,6 +1423,8 @@ Bases: `Exception`
 
 A request to a SignalK server failed.
 
+Suggestions for fixing it, if there are any, are added as notes (`__notes__`), which Python shows at the end of a traceback.
+
 Attributes:
 
 - **`status_code`** – HTTP status of the failed response, or None if the server couldn’t be reached.
@@ -1425,6 +1445,19 @@ discover_host(timeout: float = 5.0) -> str | None
 
 Browse mDNS for a SignalK server and return its base URL, or None.
 # Release notes
+
+# Unreleased
+
+## ✨ Enhancements
+
+- Failed requests now give a short, plain message, such as `Could not connect to http://boat.local:3000: Connection refused`, followed by suggestions for fixing it
+- In the Python API, the suggestions are notes on `SignalKError`, shown at the end of a traceback
+
+## 🐛 Bug fixes
+
+- `--bare` no longer hides errors, which go to stderr
+- History commands no longer crash if the server has no default history provider, or its reply isn’t JSON
+- An invalid `--from` or `--to` is now reported as such. Previously it could crash, or for `--to` alone, silently query the last hour instead
 
 # v3.0.2
 
