@@ -128,7 +128,7 @@ class ArrowTable:
         ).__arrow_c_schema__()
         return capsule
 
-    def __arrow_c_stream__(self, requested_schema: CapsuleType | None = None) -> CapsuleType:
+    def __arrow_c_stream__(self, requested_schema: object | None = None) -> CapsuleType:
         stream = na.ArrayStream(self._batch())
         capsule: CapsuleType = stream.__arrow_c_stream__(requested_schema)
         return capsule

@@ -10,6 +10,7 @@
   - After the first message, it waits up to `--period` longer, as the server may be quiet for that long
   - In the Python API, the `timeout` of `StreamClient.open()` and `collect()` works the same way
 - `stream deltas` now reports an error and exits 1 if the stream ends early, such as when the server closes the connection. Messages already received are still output
+- Type checkers no longer reject passing an `ArrowTable` to polars or pandas, as in `pl.DataFrame(table)`. It always worked at runtime
 
 # v3.0.2
 ## 🚨 Breaking changes

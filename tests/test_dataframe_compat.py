@@ -40,7 +40,7 @@ def _duckdb(table: ArrowTable) -> list[dict[str, Any]]:
     rel = duckdb.from_arrow(table)
     if "timestamp" in rel.columns:
         # Fetching TIMESTAMPTZ into Python needs pytz; convert to UTC in DuckDB instead
-        rel = duckdb.sql("select * replace (timezone('UTC', timestamp) as timestamp) from rel")
+        rel = rel.project("* replace (timezone('UTC', timestamp) as timestamp)")
     rows = [dict(zip(rel.columns, row)) for row in rel.fetchall()]
     for r in rows:
         if isinstance(r.get("timestamp"), dt.datetime):
