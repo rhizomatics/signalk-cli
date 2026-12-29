@@ -1,4 +1,4 @@
-# Unreleased
+# v3.0.3
 ## ✨ Enhancements
 - Failed requests now give a short, plain message, such as `Could not connect to http://boat.local:3000: Connection refused`, followed by suggestions for fixing it
   - In the Python API, the suggestions are notes on `SignalKError`, shown at the end of a traceback

@@ -16,6 +16,10 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
+anpr2mqtt = false
+homeassistant-repl = false
+signalk-cli = false
+updates2mqtt = false
 uv-build = { timestamp = "0001-01-01T00:00:00Z", span = "P2D" }
 
 [[package]]
@@ -2046,7 +2050,7 @@ wheels = [
 
 [[package]]
 name = "signalk-cli"
-version = "3.0.2"
+version = "3.0.3"
 source = { editable = "." }
 dependencies = [
     { name = "certifi" },

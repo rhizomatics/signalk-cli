@@ -1,6 +1,6 @@
 [project]
 name = "signalk-cli"
-version = "3.0.2"
+version = "3.0.3"
 description = "Query SignalK v2 APIs and export data as CSV, JSON or Apache Arrow Feather from command line or as a Python API"
 readme = "README.md"
 # 3.13.17 / 3.14.9 / 3.15.1 are the first to bundle pip with certifi 2026.10.19 (eMudhra distrust)
