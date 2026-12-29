@@ -1,5 +1,6 @@
 """Tests for CLI commands using Click's test runner and mocked HTTP."""
 
+import niquests
 import pytest
 from click.testing import CliRunner
 
@@ -234,3 +235,84 @@ def test_resolve_host_without_zeroconf(monkeypatch):
     assert _cli.resolve_host("boat.local") == "http://boat.local"
     with pytest.raises(click.UsageError, match="zeroconf not installed"):
         _cli.resolve_host(None, no_cache=True)
+
+
+# ---------------------------------------------------------------------------
+# errors
+# ---------------------------------------------------------------------------
+
+
+def _mock_failure(mocker, status_code=None, message="refused"):
+    """Make every request fail: with an HTTP error, or without a connection if there's no status code."""
+    if status_code is None:
+        mocker.patch("niquests.Session.get", side_effect=niquests.ConnectionError(message))
+        return
+    resp = make_response({"error": message}, status_code=status_code)
+    resp.raise_for_status.side_effect = niquests.HTTPError(response=resp)
+    mocker.patch("niquests.Session.get", return_value=resp)
+
+
+@pytest.mark.parametrize("bare", [[], ["--bare"]])
+def test_error_and_notes_on_stderr_even_if_bare(runner, mocker, bare):
+    _mock_failure(mocker)
+    result = runner.invoke(cli, ["list-paths", *BASE_ARGS, *bare])
+    assert result.exit_code == 1
+    assert "Error fetching paths: refused\n  Check the address given by --host" in result.stderr
+    assert result.stdout == ""
+
+
+def test_no_paths_matched_shown_if_bare(runner, mocker):
+    mocker.patch("niquests.Session.get", return_value=make_response([]))
+    result = runner.invoke(cli, ["query", *BASE_ARGS, "--bare", "nothing.*"])
+    assert result.exit_code == 1
+    assert result.stderr == "No paths matched — nothing to query.\n"
+
+
+def test_unreachable_cached_host_suggests_no_cache(runner, mocker):
+    mocker.patch("signalk_cli.net.get_cached_host", return_value="http://10.0.0.9:3000")
+    _mock_failure(mocker)
+    result = runner.invoke(cli, ["list-paths", PROVIDER, DURATION], env={"SIGNALK_HOST": None})
+    assert result.exit_code == 1
+    assert "Use --no-cache to search again" in result.stderr
+    assert "Check the address" not in result.stderr
+
+
+def test_unreachable_cached_host_without_no_cache_option(runner, mocker):
+    mocker.patch("signalk_cli.net.get_cached_host", return_value="http://10.0.0.9:3000")
+    _mock_failure(mocker)
+    result = runner.invoke(cli, ["list-providers"], env={"SIGNALK_HOST": None})
+    assert "Use --host to give another" in result.stderr
+    assert "--no-cache" not in result.stderr
+
+
+def test_unknown_provider_suggests_list_providers(runner, mocker):
+    _mock_failure(mocker, 400, "Requested provider not found! (testdb)")
+    result = runner.invoke(cli, ["list-paths", *BASE_ARGS])
+    assert "list-providers" in result.stderr
+    assert "--no-cache" not in result.stderr
+
+
+def test_unknown_cached_provider_suggests_no_cache(runner, mocker):
+    mocker.patch("signalk_cli.history.api.HistoryClient.provider", "old")
+    _mock_failure(mocker, 400, "Requested provider not found! (old)")
+    result = runner.invoke(cli, ["list-paths", HOST, DURATION])
+    assert "Use --no-cache to look it up again" in result.stderr
+    assert "list-providers" in result.stderr
+
+
+def test_query_reply_not_json(runner, mocker):
+    resp = make_response(None)
+    resp.json.side_effect = niquests.JSONDecodeError("Expecting value", "<html>", 0)
+    mocker.patch("niquests.Session.get", return_value=resp)
+    result = runner.invoke(cli, ["query", *BASE_ARGS, LITERAL_PATH])
+    assert result.exit_code == 1
+    assert "Error fetching history: The reply from" in result.stderr
+    assert "was not JSON" in result.stderr
+
+
+@pytest.mark.parametrize("option", ["--from", "--to"])
+def test_invalid_datetime(runner, option):
+    result = runner.invoke(cli, ["list-paths", HOST, PROVIDER, option, "yesterday", "--duration=P1D"])
+    assert result.exit_code == 2
+    assert f"'{option}'" in result.stderr
+    assert "'yesterday' is not an ISO 8601" in result.stderr

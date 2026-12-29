@@ -1,3 +1,12 @@
+# Unreleased
+## ✨ Enhancements
+- Failed requests now give a short, plain message, such as `Could not connect to http://boat.local:3000: Connection refused`, followed by suggestions for fixing it
+  - In the Python API, the suggestions are notes on `SignalKError`, shown at the end of a traceback
+## 🐛 Bug fixes
+- `--bare` no longer hides errors, which go to stderr
+- History commands no longer crash if the server has no default history provider, or its reply isn't JSON
+- An invalid `--from` or `--to` is now reported as such. Previously it could crash, or for `--to` alone, silently query the last hour instead
+
 # v3.0.2
 ## 🚨 Breaking changes
 - Minimum Python patch versions raised to those bundling the eMudhra certificate distrust fix: 3.13.17, 3.14.9 or 3.15.1

@@ -7,18 +7,16 @@ import csv
 import json
 import re
 import sys
-from collections.abc import Callable, Generator, Iterable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 import click
-import niquests
 
 from .._arrow import FEATHER_EXTENSIONS, write_feather
-from .._cli import bare_option, host_option, resolve_host, stderr_ctx
-from ..errors import SignalKError, api_error
+from .._cli import bare_option, echo_error, exit_on_error, host_option, resolve_host, stderr_ctx
 from ._results import CARDINALITY_COLUMNS
 from ._time import TimeRange
 from .api import AGGREGATION_METHODS, HistoryClient, HistoryResult
@@ -50,6 +48,17 @@ def _list_fmt_callback(ctx: click.Context, param: click.Parameter, value: str | 
     raise click.BadParameter(f"'{value}' is not one of 'csv', 'json', 'raw'")
 
 
+def _datetime_callback(ctx: click.Context, param: click.Parameter, value: str | None) -> str | None:
+    if value:
+        try:
+            datetime.fromisoformat(value)
+        except ValueError:
+            raise click.BadParameter(
+                f"'{value}' is not an ISO 8601 date or time, such as 2026-05-27T10:00:00Z"
+            ) from None
+    return value
+
+
 _host_option = host_option
 _resolve_host = resolve_host
 
@@ -69,8 +78,10 @@ def _time_options[F: Callable[..., Any]](f: F) -> F:
         metavar="DURATION",
         help="Duration: integer seconds or ISO 8601 (e.g. PT15M, 3600)",
     )(f)
-    f = click.option("--to", metavar="DATETIME", help="End of range (ISO 8601)")(f)
-    f = click.option("--from", "from_", metavar="DATETIME", help="Start of range (ISO 8601)")(f)
+    f = click.option("--to", metavar="DATETIME", callback=_datetime_callback, help="End of range (ISO 8601)")(f)
+    f = click.option(
+        "--from", "from_", metavar="DATETIME", callback=_datetime_callback, help="Start of range (ISO 8601)"
+    )(f)
     return f
 
 
@@ -90,19 +101,6 @@ def _client(
         context=context,
         cache=not no_cache,
     )
-
-
-@contextlib.contextmanager
-def _exit_on_error(doing: str) -> Generator[None]:
-    """Report a failed request as 'Error <doing>: <message>' and exit 1."""
-    try:
-        yield
-    except SignalKError as e:
-        click.echo(f"Error {doing}: {e}", err=True)
-        sys.exit(1)
-    except niquests.RequestException as e:  # failures mid-way through a streamed body
-        click.echo(f"Error {doing}: {api_error(e)}", err=True)
-        sys.exit(1)
 
 
 def _echo_time(time_params: dict[str, Any], width: int) -> None:
@@ -273,11 +271,11 @@ def query(
         click.echo(f"Resolution:  {resolution or '(server default)'}", err=True)
         click.echo(f"Format:      {fmt}", err=True)
 
-        with _exit_on_error("resolving paths"):
+        with exit_on_error("resolving paths"):
             resolved = client.expand_paths(list(paths), time)
 
         if not resolved:
-            click.echo("No paths matched — nothing to query.", err=True)
+            echo_error("No paths matched — nothing to query.")
             sys.exit(1)
 
         params, wide_mode = client.value_params(
@@ -295,7 +293,7 @@ def query(
         # raw + stdout + no pretty: stream response bytes directly
         if fmt == "raw" and write_to_stdout and not pretty:
             with (
-                _exit_on_error("fetching history"),
+                exit_on_error("fetching history"),
                 client.fetch("values", params, stream=True) as resp,
             ):
                 for chunk in resp.iter_content(chunk_size=65536, decode_unicode=True):
@@ -303,20 +301,26 @@ def query(
             sys.stdout.write("\n")
             return
 
-        with _exit_on_error("fetching history"):
-            resp = client.fetch("values", params)
+        result: Any = None
+        text = ""
+        with exit_on_error("fetching history"):
+            if fmt == "raw" and not pretty:
+                text = client.fetch("values", params).text or ""
+            else:
+                result = client.get_json("values", params)
 
         indent = 2 if pretty else None
 
         if fmt == "feather" and out_file is not None:
-            table = HistoryResult(resp.json(), wide=wide_mode).to_arrow()
+            table = HistoryResult(result, wide=wide_mode).to_arrow()
             write_feather(table, out_file)
             click.echo(f"Wrote {output}", err=True)
             click.echo(_summary(table.to_pydict()["path"], table.num_rows), err=True)
             return
 
         if fmt == "raw":
-            text = json.dumps(resp.json(), indent=indent) if pretty else (resp.text or "")
+            if pretty:
+                text = json.dumps(result, indent=indent)
             if out_file is not None:
                 Path(out_file).write_text(text)
                 click.echo(f"Wrote {output}", err=True)
@@ -324,7 +328,6 @@ def query(
                 sys.stdout.write(text + "\n")
             return
 
-        result = resp.json()
         with open(out_file, "w", newline="") if out_file is not None else contextlib.nullcontext(sys.stdout) as sink:
             if fmt == "json":
                 writer = write_json_wide if wide_mode else write_json
@@ -402,14 +405,14 @@ def cardinality(
         _echo_time(time.params(), 13)
         click.echo(f"Resolution:  {resolution or '(server default)'}", err=True)
 
-        with _exit_on_error("resolving paths"):
+        with exit_on_error("resolving paths"):
             resolved = client.expand_paths(list(paths) or ["*"], time)
 
         if not resolved:
-            click.echo("No paths matched — nothing to query.", err=True)
+            echo_error("No paths matched — nothing to query.")
             sys.exit(1)
 
-        with _exit_on_error("fetching history"):
+        with exit_on_error("fetching history"):
             stat_rows = [cardinality_text(r) for r in client.cardinality_rows(resolved, time, resolution=resolution)]
 
         if fmt == "json":
@@ -463,7 +466,7 @@ def list_paths(
         click.echo(f"Provider: {client.provider or '(none)'}", err=True)
         _echo_time(time.params(), 10)
 
-        with _exit_on_error("fetching paths"):
+        with exit_on_error("fetching paths"):
             if fmt == "raw":
                 click.echo(client.fetch("paths", client.request_params(time)).text)
                 return
@@ -499,7 +502,7 @@ def list_providers(host: str | None, fmt: str, bare: bool) -> None:
         client = _client(host)
         click.echo(f"Server: {client.host}", err=True)
 
-        with _exit_on_error("fetching providers"):
+        with exit_on_error("fetching providers"):
             if fmt == "raw":
                 click.echo(client.fetch("_providers").text)
                 return
@@ -553,7 +556,7 @@ def list_contexts(
         click.echo(f"Provider: {client.provider or '(none)'}", err=True)
         _echo_time(time.params(), 10)
 
-        with _exit_on_error("fetching contexts"):
+        with exit_on_error("fetching contexts"):
             if fmt == "raw":
                 click.echo(client.fetch("contexts", client.request_params(time)).text)
                 return

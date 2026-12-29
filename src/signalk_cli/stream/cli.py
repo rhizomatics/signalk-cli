@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import click
 
 from .._arrow import FEATHER_EXTENSIONS, write_feather
-from .._cli import bare_option, host_option, resolve_host, stderr_ctx
+from .._cli import bare_option, echo_error, exit_on_error, host_option, resolve_host, stderr_ctx
 from ..errors import SignalKError
 from .api import (
     SUBSCRIBE_POLICIES,
@@ -265,7 +265,7 @@ def deltas(
         click.echo(f"Policy:      {policy} (period={period}s{min_period_note})", err=True)
         click.echo(f"Format:      {fmt}", err=True)
 
-        try:
+        with exit_on_error("connecting to stream"):
             stream = client.open(
                 paths,
                 policy=policy,
@@ -273,9 +273,6 @@ def deltas(
                 min_period=min_period,
                 timeout=None if follow else 30,
             )
-        except SignalKError as e:
-            click.echo(f"Error connecting to stream: {e}", err=True)
-            sys.exit(1)
 
         effective_count = count if count is not None else (None if follow else 1)
 
@@ -312,7 +309,7 @@ def deltas(
         except KeyboardInterrupt:
             pass
         except SignalKError as e:
-            click.echo(f"Stream connection lost: {e}", err=True)
+            echo_error(f"Stream connection lost: {e}", e)
         finally:
             stream.close()
             if fh:

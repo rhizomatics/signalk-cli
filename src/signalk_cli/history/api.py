@@ -270,22 +270,42 @@ class HistoryClient:
             )
             resp.raise_for_status()
         except niquests.RequestException as e:
-            raise SignalKError.from_request(e) from e
+            err = SignalKError.from_request(e)
+            if err.status_code == 404:
+                err.add_note(f"The server may be too old to have the v2 History API ({self.base_url}).")
+            raise err from e
         return resp
 
-    def _get_json(self, endpoint: str, params: dict[str, Any] | None = None) -> Any:
-        return self.fetch(endpoint, params).json()
+    def get_json(self, endpoint: str, params: dict[str, Any] | None = None) -> Any:
+        """Fetch a History API endpoint and decode its JSON reply.
+
+        Raises:
+            SignalKError: If the request fails, or the reply isn't JSON.
+        """
+        resp = self.fetch(endpoint, params)
+        try:
+            return resp.json()
+        except niquests.JSONDecodeError as e:
+            raise SignalKError(f"The reply from {self.base_url}/{endpoint} was not JSON") from e
 
     # -- providers ----------------------------------------------------------
 
     def providers(self) -> dict[str, dict[str, Any]]:
         """Registered history providers, as `{id: {"isDefault": bool, ...}}`."""
-        providers: dict[str, dict[str, Any]] = self._get_json("_providers")
+        providers: dict[str, dict[str, Any]] = self.get_json("_providers")
         return providers
 
     def default_provider(self) -> str:
-        """The id of the server's default history provider."""
-        provider_id: str = self._get_json("_providers/_default")["id"]
+        """The id of the server's default history provider.
+
+        Raises:
+            SignalKError: If the request fails, or the server has no default provider.
+        """
+        reply = self.get_json("_providers/_default")
+        # With no provider registered, the server answers 200 without an id
+        provider_id: str | None = reply.get("id") if isinstance(reply, dict) else None
+        if not provider_id:
+            raise SignalKError("the server has no default history provider")
         return provider_id
 
     def _provider_cache_file(self) -> Path:
@@ -336,11 +356,11 @@ class HistoryClient:
 
     def contexts(self, time: TimeRange | None = None) -> list[str]:
         """Contexts (vessels, aircraft, ...) with data in the time range, sorted."""
-        return sorted(self._get_json("contexts", self.request_params(time)))
+        return sorted(self.get_json("contexts", self.request_params(time)))
 
     def paths(self, time: TimeRange | None = None) -> list[str]:
         """Paths with data in the time range, sorted."""
-        return sorted(self._get_json("paths", self.request_params(time)))
+        return sorted(self.get_json("paths", self.request_params(time)))
 
     def expand_paths(self, patterns: Sequence[str], time: TimeRange | None = None) -> list[str]:
         """Expand glob/regex patterns to the matching paths with data in the time range.
@@ -425,7 +445,7 @@ class HistoryClient:
             context=context,
             expand=expand,
         )
-        return HistoryResult(self._get_json("values", params), wide=wide)
+        return HistoryResult(self.get_json("values", params), wide=wide)
 
     def query(
         self,
@@ -506,4 +526,4 @@ class HistoryClient:
             context=context or self.context,
             resolution=resolution,
         )
-        return _results.cardinality(self._get_json("values", params))
+        return _results.cardinality(self.get_json("values", params))

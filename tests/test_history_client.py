@@ -176,6 +176,20 @@ def test_fetch_wraps_connection_errors():
     assert info.value.status_code is None
 
 
+def test_fetch_not_found_note():
+    client, _ = _client({"paths": _http_error(404, {})})
+    with pytest.raises(SignalKError) as info:
+        client.paths(HOUR)
+    assert "too old to have the v2 History API" in info.value.__notes__[0]
+
+
+def test_reply_not_json():
+    session = MagicMock()
+    session.get.return_value.json.side_effect = niquests.JSONDecodeError("Expecting value", "<html>", 0)
+    with pytest.raises(SignalKError, match="paths was not JSON"):
+        HistoryClient(HOST, provider="testdb", session=session).paths(HOUR)
+
+
 def test_context_manager_closes_owned_session(mocker):
     session = MagicMock()
     mocker.patch("signalk_cli.history.api.niquests.Session", return_value=session)
@@ -230,6 +244,14 @@ def test_default_provider_failure_warns_and_omits_provider(caplog):
     )
     client.paths(HOUR)
     assert "could not fetch default provider: no providers" in caplog.text
+    assert "provider" not in session.params("paths")
+
+
+def test_no_default_provider_warns_and_omits_provider(caplog):
+    """The server answers 200 without an id if no provider is registered."""
+    client, session = _client({"_providers/_default": {}, "paths": SERVER_PATHS}, provider=None)
+    client.paths(HOUR)
+    assert "the server has no default history provider" in caplog.text
     assert "provider" not in session.params("paths")
 
 
