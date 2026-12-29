@@ -190,7 +190,7 @@ python -m signalk_cli.history query [OPTIONS] PATH...
 | `--no-header` | — | Suppress the CSV header row |
 | `-o / --output [FILE]` | stdout | Write to a file. Omit the filename (`--output` alone) to auto-name as `signalk-history-<server>-<timestamp>.<ext>`. Use `-` for stdout explicitly. Feather cannot be written to stdout. |
 | `--pretty` | — | Pretty-print JSON output with indentation. **Warning:** disables streaming; the full response is buffered in memory before writing. |
-| `--bare` | — | Print to stdout with **no informational messages** (server, provider, progress, row count). Ideal for piping to other tools. Not supported with feather. |
+| `--bare` | — | Print to stdout with **no informational messages** (server, provider, progress, row count). Errors still go to stderr. Ideal for piping to other tools. Not supported with feather. |
 
 If no time range is given, the tool defaults to the hour ending now.
 
@@ -474,6 +474,9 @@ python -m signalk_cli.stream deltas [OPTIONS] [PATH...]
 By default, prints the next delta message and exits — useful for a quick check.
 Use `--follow` to keep tailing until interrupted with Ctrl-C, optionally capped with `--count`.
 
+Without `--follow`, it gives up if no message arrives within 30 seconds, or 30 seconds plus `--period` after the first one.
+If the stream ends early, because of this or a lost connection, the messages already received are still output, and the exit status is 1.
+
 **PATH** arguments are sent verbatim to the server as an explicit subscription, one per path. They may be literal SignalK paths (e.g. `navigation.speedOverGround`)
 or use the SignalK subscription wildcard `*`, matched server-side per the
 [Subscription Protocol](https://signalk.org/specification/1.8.2/doc/subscription_protocol.html)
@@ -540,7 +543,7 @@ interchangeable:
 | `-o, --output [FILE]` | stdout | Write to a file. Omit the filename (`--output` alone) to auto-name as `signalk-stream-<server>-<timestamp>.<ext>`. Required for `--format feather`. |
 | `-f, --follow` | — | Keep streaming until interrupted (Ctrl-C) or `--count` is reached. Without this, print the next message then exit. |
 | `-n, --count N` | 1 without `--follow`, unlimited with it | Number of delta messages to output |
-| `--bare` | — | Print to stdout with **no informational messages**. Ideal for piping to other tools. |
+| `--bare` | — | Print to stdout with **no informational messages**. Errors still go to stderr. Ideal for piping to other tools. |
 
 #### Output formats
 

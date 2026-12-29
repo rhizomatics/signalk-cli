@@ -300,6 +300,23 @@ def test_deltas_connection_error(runner, mocker):
     assert "Error connecting to stream" in result.output
 
 
+def test_deltas_connection_error_shown_if_bare(runner, mocker):
+    import niquests
+
+    mocker.patch("niquests.Session.get", side_effect=niquests.ConnectionError("refused"))
+    result = runner.invoke(cli, ["deltas", HOST, "--bare", "nav.sog"])
+    assert result.exit_code == 1
+    assert "Error connecting to stream: refused\n  Check the address given by --host" in result.stderr
+
+
+def test_deltas_stopped_early_shown_if_bare(runner, mocker):
+    import niquests
+
+    _mock_open_stream(mocker, make_ws([niquests.ReadTimeout("timed out")]))
+    result = runner.invoke(cli, ["deltas", HOST, "--bare", "--follow"])
+    assert result.stderr == "Stream stopped early: timed out\n"
+
+
 # ---------------------------------------------------------------------------
 # --output / feather
 # ---------------------------------------------------------------------------
@@ -347,16 +364,33 @@ def test_deltas_feather_file_with_meta(runner, mocker, tmp_path):
     assert table.column("kind").to_pylist() == ["value", "meta", "value"]
 
 
-def test_deltas_connection_lost_midway_keeps_output(runner, mocker):
+def test_deltas_connection_error_midway_keeps_output(runner, mocker):
     import niquests
 
     ws = make_ws([json.dumps(DELTA_SINGLE_VALUE), niquests.ReadTimeout("timed out")])
     _mock_open_stream(mocker, ws)
     result = runner.invoke(cli, ["deltas", HOST, "--follow"])
-    assert result.exit_code == 0
-    assert "Stream connection lost: timed out" in result.output
+    assert result.exit_code == 1
+    assert "Stream stopped early: timed out" in result.output
     assert "1 message(s), 1 row(s)" in result.output
     ws.close.assert_called_once()
+
+
+@pytest.mark.parametrize("option", ["--follow", "--count=2"])
+def test_deltas_server_closes_early(runner, mocker, tmp_path, option):
+    _mock_open_stream(mocker, make_ws([json.dumps(DELTA_SINGLE_VALUE), None]))
+    out = tmp_path / "capture.csv"
+    result = runner.invoke(cli, ["deltas", HOST, option, "-o", str(out)])
+    assert result.exit_code == 1
+    assert "Stream stopped early: the server closed the connection" in result.stderr
+    assert len(out.read_text().splitlines()) == 2
+
+
+def test_deltas_interrupt_exits_normally(runner, mocker):
+    _mock_open_stream(mocker, make_ws([json.dumps(DELTA_SINGLE_VALUE), KeyboardInterrupt()]))
+    result = runner.invoke(cli, ["deltas", HOST, "--follow"])
+    assert result.exit_code == 0
+    assert "stopped early" not in result.stderr
 
 
 @pytest.mark.parametrize(

@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import click
 
 from .._arrow import FEATHER_EXTENSIONS, write_feather
-from .._cli import bare_option, host_option, resolve_host, stderr_ctx
+from .._cli import bare_option, echo_error, exit_on_error, host_option, resolve_host, stderr_ctx
 from ..errors import SignalKError
 from .api import (
     SUBSCRIBE_POLICIES,
@@ -265,7 +265,7 @@ def deltas(
         click.echo(f"Policy:      {policy} (period={period}s{min_period_note})", err=True)
         click.echo(f"Format:      {fmt}", err=True)
 
-        try:
+        with exit_on_error("connecting to stream"):
             stream = client.open(
                 paths,
                 policy=policy,
@@ -273,15 +273,13 @@ def deltas(
                 min_period=min_period,
                 timeout=None if follow else 30,
             )
-        except SignalKError as e:
-            click.echo(f"Error connecting to stream: {e}", err=True)
-            sys.exit(1)
 
         effective_count = count if count is not None else (None if follow else 1)
 
         message_count = 0
         row_total = 0
         header_written = False
+        stopped_early = False
         feather_rows: list[DeltaRow] = []
         fh = (
             open(out_file, "w", newline="")  # noqa: SIM115
@@ -309,10 +307,14 @@ def deltas(
                         write_csv_header(sink, include_meta=include_meta)
                         header_written = True
                     row_total += write_csv_rows(rows, sink, include_meta=include_meta)
+            if effective_count is None or message_count < effective_count:
+                stopped_early = True
+                echo_error("Stream stopped early: the server closed the connection")
         except KeyboardInterrupt:
             pass
         except SignalKError as e:
-            click.echo(f"Stream connection lost: {e}", err=True)
+            stopped_early = True
+            echo_error(f"Stream stopped early: {e}", e)
         finally:
             stream.close()
             if fh:
@@ -328,3 +330,6 @@ def deltas(
             click.echo(f"{message_count} message(s)", err=True)
         else:
             click.echo(f"{message_count} message(s), {row_total} row(s)", err=True)
+
+        if stopped_early:
+            sys.exit(1)
