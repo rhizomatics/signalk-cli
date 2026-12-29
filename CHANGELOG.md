@@ -6,6 +6,10 @@
 - `--bare` no longer hides errors, which go to stderr
 - History commands no longer crash if the server has no default history provider, or its reply isn't JSON
 - An invalid `--from` or `--to` is now reported as such. Previously it could crash, or for `--to` alone, silently query the last hour instead
+- `stream deltas` without `--follow` now stops if nothing arrives for 30 seconds. The server's keepalive pings used to restart the timeout, so it could wait forever
+  - After the first message, it waits up to `--period` longer, as the server may be quiet for that long
+  - In the Python API, the `timeout` of `StreamClient.open()` and `collect()` works the same way
+- `stream deltas` now reports an error and exits 1 if the stream ends early, such as when the server closes the connection. Messages already received are still output
 
 # v3.0.2
 ## 🚨 Breaking changes

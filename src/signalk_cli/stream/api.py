@@ -15,8 +15,12 @@ Examples:
 
 from __future__ import annotations
 
+import contextlib
 import fnmatch
 import json
+import math
+import threading
+import time
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, NamedTuple, Self
@@ -194,17 +198,70 @@ def rows_to_arrow(rows: Sequence[DeltaRow], *, include_meta: bool = False) -> Ar
 # ---------------------------------------------------------------------------
 
 
+class _Watchdog:
+    """Closes a WebSocket if waiting for one delta message takes too long.
+
+    The socket's own timeout can't do this, as anything received restarts it,
+    including the keepalive pings SignalK sends every 30 seconds.
+
+    Args:
+        ws: The WebSocket to close.
+        shortest: The shortest wait, in seconds, that will be asked for.
+    """
+
+    def __init__(self, ws: Any, shortest: float) -> None:
+        self.expired = False
+        self._ws = ws
+        self._shortest = shortest
+        self._deadline = math.inf
+        self._done = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="signalk-stream-timeout", daemon=True)
+        with contextlib.suppress(RuntimeError):  # Pyodide has no threads, leaving only the socket's timeout
+            self._thread.start()
+
+    @property
+    def running(self) -> bool:
+        return self._thread.is_alive()
+
+    def _run(self) -> None:
+        # A wait that starts during this sleep can't be due before the sleep ends
+        while not self._done.wait(max(0, min(self._deadline - time.monotonic(), self._shortest))):
+            if time.monotonic() >= self._deadline:
+                self.expired = True
+                self._ws.close()
+                return
+
+    def start_wait(self, seconds: float) -> None:
+        self._deadline = time.monotonic() + seconds
+
+    def end_wait(self) -> None:
+        self._deadline = math.inf
+
+    def stop(self) -> None:
+        self._done.set()
+        if self.expired:
+            self._thread.join(1)  # let it finish closing
+
+
+def _timed_out(seconds: float) -> SignalKError:
+    return SignalKError(f"no delta messages received for {seconds:g} seconds")
+
+
 class DeltaStream:
     """An open subscription. Iterate it for [`DeltaMessage`][signalk_cli.stream.api.DeltaMessage] objects.
 
     Use as a context manager, or call [`close()`][signalk_cli.stream.api.DeltaStream.close], to close the connection.
 
     Raises:
-        SignalKError: While iterating, if the connection is lost.
+        SignalKError: While iterating, if the connection fails, or no delta
+            message arrives within the timeout given to
+            [`open()`][signalk_cli.stream.api.StreamClient.open].
     """
 
-    def __init__(self, ws: Any) -> None:
+    def __init__(self, ws: Any, timeout: float | None = None, period: float | None = None) -> None:
         self._ws = ws
+        self._timeout = timeout
+        self._later_timeout = None if timeout is None else timeout + (period or 0)
 
     def __enter__(self) -> Self:
         return self
@@ -225,24 +282,56 @@ class DeltaStream:
         Stops after `count` messages if given, or when the server closes
         the connection.
         """
-        yielded = 0
-        while count is None or yielded < count:
-            try:
-                payload = self._ws.next_payload()
-            except niquests.RequestException as e:
-                raise SignalKError.from_request(e) from e
-            if payload is None:
-                return
-            if isinstance(payload, bytes):
-                payload = payload.decode("utf-8", errors="replace")
-            try:
-                message = json.loads(payload)
-            except (TypeError, json.JSONDecodeError):
-                continue
-            if not isinstance(message, dict) or "updates" not in message:
-                continue
-            yield DeltaMessage(payload, message)
-            yielded += 1
+        watchdog = None if self._timeout is None else _Watchdog(self._ws, self._timeout)
+        try:
+            yielded = 0
+            while count is None or yielded < count:
+                message = self._next_delta(watchdog, self._timeout or 0)
+                if message is None:
+                    return
+                # The server sends the current value at once, then may be quiet for a whole period
+                self._timeout = self._later_timeout
+                yield message
+                yielded += 1
+        finally:
+            if watchdog:
+                watchdog.stop()
+
+    def _next_delta(self, watchdog: _Watchdog | None, wait: float) -> DeltaMessage | None:
+        """Return the next delta message, or None if the server closes the connection."""
+        if watchdog:
+            watchdog.start_wait(wait)
+        try:
+            while True:
+                try:
+                    payload = self._ws.next_payload()
+                except niquests.ReadTimeout as e:
+                    if watchdog is None:
+                        raise SignalKError.from_request(e) from e
+                    if watchdog.running and not watchdog.expired:
+                        continue  # the socket's timeout, which can be shorter than this wait
+                    raise _timed_out(wait) from e
+                except OSError as e:  # includes niquests' other exceptions
+                    if watchdog and watchdog.expired:
+                        raise _timed_out(wait) from e
+                    if isinstance(e, niquests.RequestException):
+                        raise SignalKError.from_request(e) from e
+                    raise SignalKError(str(e)) from e
+                if payload is None:
+                    if watchdog and watchdog.expired:
+                        raise _timed_out(wait)
+                    return None
+                if isinstance(payload, bytes):
+                    payload = payload.decode("utf-8", errors="replace")
+                try:
+                    message = json.loads(payload)
+                except (TypeError, json.JSONDecodeError):
+                    continue
+                if isinstance(message, dict) and "updates" in message:
+                    return DeltaMessage(payload, message)
+        finally:
+            if watchdog:
+                watchdog.end_wait()
 
     def rows(
         self,
@@ -333,9 +422,10 @@ class StreamClient:
                 value every `period`.
             period: Resend interval in seconds for `ideal`/`fixed`.
             min_period: Fastest send rate in seconds, for `instant`.
-            timeout: Seconds to wait for each message, or None to wait
-                indefinitely (a quiet subscription may send nothing for a
-                long time).
+            timeout: Seconds to wait for the connection and the first delta
+                message, or None to wait indefinitely (a quiet subscription
+                may send nothing for a long time). Later messages can take
+                up to `period` longer.
 
         Raises:
             SignalKError: If the connection fails.
@@ -362,7 +452,7 @@ class StreamClient:
             min_period_ms=None if min_period is None else int(min_period * 1000),
         )
         ws.send_payload(json.dumps(message))
-        return DeltaStream(ws)
+        return DeltaStream(ws, timeout, period)
 
     def collect(
         self,
