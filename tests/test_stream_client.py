@@ -1,6 +1,8 @@
 """Tests for stream/api.py — StreamClient, DeltaStream, DeltaMessage and helpers."""
 
 import json
+import threading
+import time
 from typing import Any, cast
 from unittest.mock import MagicMock
 
@@ -306,6 +308,79 @@ def test_connection_lost_raises_signalk_error():
     ws.next_payload.side_effect = niquests.ReadTimeout("read timed out")
     with pytest.raises(SignalKError, match="read timed out"):
         list(DeltaStream(ws).messages())
+
+
+class _PingingWS:
+    """A WebSocket that sends `payloads`, then only pings: next_payload() blocks until it's closed.
+
+    Each item can be a payload, an exception to raise, or a number of seconds to wait before the next.
+    """
+
+    def __init__(self, *payloads: Any) -> None:
+        self.payloads = list(payloads)
+        self.closed = threading.Event()
+
+    def next_payload(self) -> str | None:
+        while self.payloads:
+            item = self.payloads.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            if isinstance(item, str):
+                return item
+            if self.closed.wait(item):
+                return None
+        assert self.closed.wait(5), "never closed"
+        return None
+
+    def close(self) -> None:
+        self.closed.set()
+
+
+def test_timeout_despite_pings():
+    with pytest.raises(SignalKError, match="no delta messages received for 0.05 seconds"):
+        list(DeltaStream(_PingingWS(), timeout=0.05).messages())
+
+
+def test_timeout_not_restarted_by_control_messages():
+    ws = _PingingWS(*[0.03, json.dumps({"name": "signalk-server"})] * 50)
+    with pytest.raises(SignalKError, match="no delta messages"):
+        list(DeltaStream(ws, timeout=0.1).messages())
+    assert ws.payloads
+
+
+def test_timeout_allows_for_period_after_first_message():
+    delta = json.dumps(DELTA_SINGLE_VALUE)
+    ws = _PingingWS(delta, 0.2, niquests.ReadTimeout("socket timeout"), delta)
+    assert len(list(DeltaStream(ws, timeout=0.05, period=5).messages(2))) == 2
+
+
+def test_timeout_allows_for_period_in_later_calls():
+    delta = json.dumps(DELTA_SINGLE_VALUE)
+    stream = DeltaStream(_PingingWS(delta, 0.2, delta), timeout=0.05, period=5)
+    assert len(list(stream.messages(1))) == 1
+    assert len(list(stream.messages(1))) == 1
+
+
+def test_timeout_excludes_time_between_reads():
+    delta = json.dumps(DELTA_SINGLE_VALUE)
+    ws = _PingingWS(delta, delta)
+    messages = DeltaStream(ws, timeout=0.05).messages(2)
+    next(messages)
+    time.sleep(0.2)
+    next(messages)
+    assert not ws.closed.is_set()
+
+
+def test_timeout_without_threads(mocker):
+    mocker.patch("threading.Thread.start", side_effect=RuntimeError("can't start new thread"))
+    ws = _PingingWS(niquests.ReadTimeout("socket timeout"))
+    with pytest.raises(SignalKError, match="no delta messages received for 30 seconds"):
+        list(DeltaStream(ws, timeout=30).messages())
+
+
+def test_read_from_closed_stream_raises_signalk_error():
+    with pytest.raises(SignalKError, match="is closed"):
+        list(DeltaStream(_PingingWS(OSError("The HTTP extension is closed"))).messages())
 
 
 def test_stream_context_manager_closes_ws():

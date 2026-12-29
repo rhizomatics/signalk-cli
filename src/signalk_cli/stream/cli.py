@@ -279,6 +279,7 @@ def deltas(
         message_count = 0
         row_total = 0
         header_written = False
+        stopped_early = False
         feather_rows: list[DeltaRow] = []
         fh = (
             open(out_file, "w", newline="")  # noqa: SIM115
@@ -306,10 +307,14 @@ def deltas(
                         write_csv_header(sink, include_meta=include_meta)
                         header_written = True
                     row_total += write_csv_rows(rows, sink, include_meta=include_meta)
+            if effective_count is None or message_count < effective_count:
+                stopped_early = True
+                echo_error("Stream stopped early: the server closed the connection")
         except KeyboardInterrupt:
             pass
         except SignalKError as e:
-            echo_error(f"Stream connection lost: {e}", e)
+            stopped_early = True
+            echo_error(f"Stream stopped early: {e}", e)
         finally:
             stream.close()
             if fh:
@@ -325,3 +330,6 @@ def deltas(
             click.echo(f"{message_count} message(s)", err=True)
         else:
             click.echo(f"{message_count} message(s), {row_total} row(s)", err=True)
+
+        if stopped_early:
+            sys.exit(1)

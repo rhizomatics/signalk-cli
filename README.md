@@ -474,6 +474,9 @@ python -m signalk_cli.stream deltas [OPTIONS] [PATH...]
 By default, prints the next delta message and exits — useful for a quick check.
 Use `--follow` to keep tailing until interrupted with Ctrl-C, optionally capped with `--count`.
 
+Without `--follow`, it gives up if no message arrives within 30 seconds, or 30 seconds plus `--period` after the first one.
+If the stream ends early, because of this or a lost connection, the messages already received are still output, and the exit status is 1.
+
 **PATH** arguments are sent verbatim to the server as an explicit subscription, one per path. They may be literal SignalK paths (e.g. `navigation.speedOverGround`)
 or use the SignalK subscription wildcard `*`, matched server-side per the
 [Subscription Protocol](https://signalk.org/specification/1.8.2/doc/subscription_protocol.html)
