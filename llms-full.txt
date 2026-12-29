@@ -459,6 +459,8 @@ python -m signalk_cli.stream deltas [OPTIONS] [PATH...]
 
 By default, prints the next delta message and exits — useful for a quick check. Use `--follow` to keep tailing until interrupted with Ctrl-C, optionally capped with `--count`.
 
+Without `--follow`, it gives up if no message arrives within 30 seconds, or 30 seconds plus `--period` after the first one. If the stream ends early, because of this or a lost connection, the messages already received are still output, and the exit status is 1.
+
 **PATH** arguments are sent verbatim to the server as an explicit subscription, one per path. They may be literal SignalK paths (e.g. `navigation.speedOverGround`) or use the SignalK subscription wildcard `*`, matched server-side per the [Subscription Protocol](https://signalk.org/specification/1.8.2/doc/subscription_protocol.html) — unlike `history`’s PATH patterns, which the client resolves by matching against the server’s enumerated `/paths` list:
 
 - `*` at the end of a path matches any suffix, e.g. `navigation.*`
@@ -1183,7 +1185,7 @@ Parameters:
 - **`policy`** (`Policy | None`, default: `'ideal'` ) – "instant" sends every change (limited by min_period); "ideal" also resends the last value if nothing changes within period; "fixed" sends the last value every period.
 - **`period`** (`float | None`, default: `60.0` ) – Resend interval in seconds for ideal/fixed.
 - **`min_period`** (`float | None`, default: `None` ) – Fastest send rate in seconds, for instant.
-- **`timeout`** (`float | None`, default: `30` ) – Seconds to wait for each message, or None to wait indefinitely (a quiet subscription may send nothing for a long time).
+- **`timeout`** (`float | None`, default: `30` ) – Seconds to wait for the connection and the first delta message, or None to wait indefinitely (a quiet subscription may send nothing for a long time). Later messages can take up to period longer.
 
 Raises:
 
@@ -1212,7 +1214,11 @@ Arguments are as for open() and collect().
 ## DeltaStream
 
 ```python
-DeltaStream(ws: Any)
+DeltaStream(
+    ws: Any,
+    timeout: float | None = None,
+    period: float | None = None,
+)
 ```
 
 An open subscription. Iterate it for DeltaMessage objects.
@@ -1221,7 +1227,7 @@ Use as a context manager, or call close(), to close the connection.
 
 Raises:
 
-- `SignalKError` – While iterating, if the connection is lost.
+- `SignalKError` – While iterating, if the connection fails, or no delta message arrives within the timeout given to open().
 
 ### close
 
@@ -1458,6 +1464,10 @@ Browse mDNS for a SignalK server and return its base URL, or None.
 - `--bare` no longer hides errors, which go to stderr
 - History commands no longer crash if the server has no default history provider, or its reply isn’t JSON
 - An invalid `--from` or `--to` is now reported as such. Previously it could crash, or for `--to` alone, silently query the last hour instead
+- `stream deltas` without `--follow` now stops if nothing arrives for 30 seconds. The server’s keepalive pings used to restart the timeout, so it could wait forever
+- After the first message, it waits up to `--period` longer, as the server may be quiet for that long
+- In the Python API, the `timeout` of `StreamClient.open()` and `collect()` works the same way
+- `stream deltas` now reports an error and exits 1 if the stream ends early, such as when the server closes the connection. Messages already received are still output
 
 # v3.0.2
 

@@ -72,7 +72,7 @@ Parameters:
 - **`policy`** (`Policy | None`, default: `'ideal'` ) – "instant" sends every change (limited by min_period); "ideal" also resends the last value if nothing changes within period; "fixed" sends the last value every period.
 - **`period`** (`float | None`, default: `60.0` ) – Resend interval in seconds for ideal/fixed.
 - **`min_period`** (`float | None`, default: `None` ) – Fastest send rate in seconds, for instant.
-- **`timeout`** (`float | None`, default: `30` ) – Seconds to wait for each message, or None to wait indefinitely (a quiet subscription may send nothing for a long time).
+- **`timeout`** (`float | None`, default: `30` ) – Seconds to wait for the connection and the first delta message, or None to wait indefinitely (a quiet subscription may send nothing for a long time). Later messages can take up to period longer.
 
 Raises:
 
@@ -101,7 +101,11 @@ Arguments are as for open() and collect().
 ## DeltaStream
 
 ```python
-DeltaStream(ws: Any)
+DeltaStream(
+    ws: Any,
+    timeout: float | None = None,
+    period: float | None = None,
+)
 ```
 
 An open subscription. Iterate it for DeltaMessage objects.
@@ -110,7 +114,7 @@ Use as a context manager, or call close(), to close the connection.
 
 Raises:
 
-- `SignalKError` – While iterating, if the connection is lost.
+- `SignalKError` – While iterating, if the connection fails, or no delta message arrives within the timeout given to open().
 
 ### close
 
