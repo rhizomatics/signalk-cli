@@ -25,13 +25,7 @@ STREAM_PATH = '/signalk/v1/stream'
 ## StreamClient
 
 ```python
-StreamClient(
-    host: str,
-    *,
-    context: str = "vessels.self",
-    subscribe: Subscribe = "none",
-    session: Session | None = None,
-)
+StreamClient(host: str, *, context: str = 'vessels.self', subscribe: Subscribe = 'none', session: Session | None = None)
 ```
 
 Client for a SignalK server’s v1 Streaming (delta) API.
@@ -54,14 +48,7 @@ Close the session, if the client created it.
 ### open
 
 ```python
-open(
-    paths: Sequence[str] = (),
-    *,
-    policy: Policy | None = "ideal",
-    period: float | None = 60.0,
-    min_period: float | None = None,
-    timeout: float | None = 30,
-) -> DeltaStream
+open(paths: Sequence[str] = (), *, policy: Policy | None = 'ideal', period: float | None = 60.0, min_period: float | None = None, timeout: float | None = 30) -> DeltaStream
 ```
 
 Connect and subscribe, returning the open DeltaStream.
@@ -81,17 +68,7 @@ Raises:
 ### collect
 
 ```python
-collect(
-    paths: Sequence[str] = (),
-    *,
-    count: int,
-    include_meta: bool = False,
-    sources: Sequence[str] = (),
-    policy: Policy | None = "ideal",
-    period: float | None = 60.0,
-    min_period: float | None = None,
-    timeout: float | None = 30,
-) -> ArrowTable
+collect(paths: Sequence[str] = (), *, count: int, include_meta: bool = False, sources: Sequence[str] = (), policy: Policy | None = 'ideal', period: float | None = 60.0, min_period: float | None = None, timeout: float | None = 30) -> ArrowTable
 ```
 
 Subscribe, read `count` delta messages into a table, and disconnect.
@@ -101,11 +78,7 @@ Arguments are as for open() and collect().
 ## DeltaStream
 
 ```python
-DeltaStream(
-    ws: Any,
-    timeout: float | None = None,
-    period: float | None = None,
-)
+DeltaStream(ws: Any, timeout: float | None = None, period: float | None = None)
 ```
 
 An open subscription. Iterate it for DeltaMessage objects.
@@ -127,9 +100,7 @@ Close the WebSocket connection.
 ### messages
 
 ```python
-messages(
-    count: int | None = None,
-) -> Iterator[DeltaMessage]
+messages(count: int | None = None) -> Iterator[DeltaMessage]
 ```
 
 Yield delta messages, skipping control messages such as the server’s hello.
@@ -139,12 +110,7 @@ Stops after `count` messages if given, or when the server closes the connection.
 ### rows
 
 ```python
-rows(
-    count: int | None = None,
-    *,
-    include_meta: bool = False,
-    sources: Sequence[str] = (),
-) -> Iterator[DeltaRow]
+rows(count: int | None = None, *, include_meta: bool = False, sources: Sequence[str] = ()) -> Iterator[DeltaRow]
 ```
 
 Yield rows from the next `count` messages (see rows()).
@@ -152,12 +118,7 @@ Yield rows from the next `count` messages (see rows()).
 ### collect
 
 ```python
-collect(
-    count: int | None = None,
-    *,
-    include_meta: bool = False,
-    sources: Sequence[str] = (),
-) -> ArrowTable
+collect(count: int | None = None, *, include_meta: bool = False, sources: Sequence[str] = ()) -> ArrowTable
 ```
 
 Read `count` messages (or until the server closes) into a table.
@@ -180,11 +141,7 @@ Attributes:
 ### rows
 
 ```python
-rows(
-    *,
-    include_meta: bool = False,
-    sources: Sequence[str] = (),
-) -> list[DeltaRow]
+rows(*, include_meta: bool = False, sources: Sequence[str] = ()) -> list[DeltaRow]
 ```
 
 Flatten into rows, one per value.
@@ -213,9 +170,7 @@ One value (or meta entry) from a delta message.
 ## rows_to_arrow
 
 ```python
-rows_to_arrow(
-    rows: Sequence[DeltaRow], *, include_meta: bool = False
-) -> ArrowTable
+rows_to_arrow(rows: Sequence[DeltaRow], *, include_meta: bool = False) -> ArrowTable
 ```
 
 Convert delta rows to a table: UTC `timestamp`, `context`, `source`, `path`, `kind` (only with `include_meta`) and `value`.
@@ -225,9 +180,7 @@ Convert delta rows to a table: UTC `timestamp`, `context`, `source`, `path`, `ki
 ## source_matches
 
 ```python
-source_matches(
-    source: str, patterns: Sequence[str]
-) -> bool
+source_matches(source: str, patterns: Sequence[str]) -> bool
 ```
 
 Match a `$source` string against source filter patterns (OR’d).
@@ -237,14 +190,7 @@ No patterns means no filtering (always matches). A pattern containing glob metac
 ## build_subscribe_message
 
 ```python
-build_subscribe_message(
-    context: str,
-    paths: Sequence[str],
-    *,
-    period_ms: int | None = None,
-    policy: str | None = None,
-    min_period_ms: int | None = None,
-) -> dict[str, Any]
+build_subscribe_message(context: str, paths: Sequence[str], *, period_ms: int | None = None, policy: str | None = None, min_period_ms: int | None = None) -> dict[str, Any]
 ```
 
 Build a client subscribe message for the given context and paths.

@@ -17,17 +17,7 @@ df = pl.DataFrame(table)
 ## AGGREGATION_METHODS
 
 ```python
-AGGREGATION_METHODS = (
-    "average",
-    "min",
-    "max",
-    "first",
-    "last",
-    "mid",
-    "middle_index",
-    "sma",
-    "ema",
-)
+AGGREGATION_METHODS = ('average', 'min', 'max', 'first', 'last', 'mid', 'middle_index', 'sma', 'ema')
 ```
 
 ## HISTORY_BASE
@@ -39,15 +29,7 @@ HISTORY_BASE = '/signalk/v2/api/history'
 ## HistoryClient
 
 ```python
-HistoryClient(
-    host: str,
-    *,
-    provider: str | None = None,
-    context: str = "vessels.self",
-    session: Session | None = None,
-    cache: bool = False,
-    timeout: float = 60,
-)
+HistoryClient(host: str, *, provider: str | None = None, context: str = 'vessels.self', session: Session | None = None, cache: bool = False, timeout: float = 60)
 ```
 
 Client for a SignalK server’s v2 History API.
@@ -86,12 +68,7 @@ Close the session, if the client created it.
 ### fetch
 
 ```python
-fetch(
-    endpoint: str,
-    params: dict[str, Any] | None = None,
-    *,
-    stream: bool = False,
-) -> niquests.Response
+fetch(endpoint: str, params: dict[str, Any] | None = None, *, stream: bool = False) -> niquests.Response
 ```
 
 GET a History API endpoint (e.g. `"values"`, `"paths"`) and return the response.
@@ -101,9 +78,7 @@ A low-level escape hatch for callers that want the raw response body; the other 
 ### get_json
 
 ```python
-get_json(
-    endpoint: str, params: dict[str, Any] | None = None
-) -> Any
+get_json(endpoint: str, params: dict[str, Any] | None = None) -> Any
 ```
 
 Fetch a History API endpoint and decode its JSON reply.
@@ -135,9 +110,7 @@ Raises:
 ### request_params
 
 ```python
-request_params(
-    time: TimeRange | None = None, **extra: Any
-) -> dict[str, Any]
+request_params(time: TimeRange | None = None, **extra: Any) -> dict[str, Any]
 ```
 
 Query parameters for a request: the time range, provider, and any extras given.
@@ -163,9 +136,7 @@ Paths with data in the time range, sorted.
 ### expand_paths
 
 ```python
-expand_paths(
-    patterns: Sequence[str], time: TimeRange | None = None
-) -> list[str]
+expand_paths(patterns: Sequence[str], time: TimeRange | None = None) -> list[str]
 ```
 
 Expand glob/regex patterns to the matching paths with data in the time range.
@@ -175,17 +146,7 @@ Only fetches the server’s path list if there’s a pattern to match. See match
 ### value_params
 
 ```python
-value_params(
-    paths: Sequence[str],
-    time: TimeRange | None = None,
-    *,
-    aggregation: str | None = None,
-    samples: int | None = None,
-    alpha: float | None = None,
-    resolution: str | int | None = None,
-    context: str | None = None,
-    expand: bool = True,
-) -> tuple[dict[str, Any], bool]
+value_params(paths: Sequence[str], time: TimeRange | None = None, *, aggregation: str | None = None, samples: int | None = None, alpha: float | None = None, resolution: str | int | None = None, context: str | None = None, expand: bool = True) -> tuple[dict[str, Any], bool]
 ```
 
 The query parameters values() sends, and whether the result is wide.
@@ -195,17 +156,7 @@ Useful with fetch() to get the raw response body. Arguments are as for values().
 ### values
 
 ```python
-values(
-    paths: Sequence[str],
-    time: TimeRange | None = None,
-    *,
-    aggregation: str | None = None,
-    samples: int | None = None,
-    alpha: float | None = None,
-    resolution: str | int | None = None,
-    context: str | None = None,
-    expand: bool = True,
-) -> HistoryResult
+values(paths: Sequence[str], time: TimeRange | None = None, *, aggregation: str | None = None, samples: int | None = None, alpha: float | None = None, resolution: str | int | None = None, context: str | None = None, expand: bool = True) -> HistoryResult
 ```
 
 Fetch values for the given paths, as a HistoryResult.
@@ -228,17 +179,7 @@ Raises:
 ### query
 
 ```python
-query(
-    paths: Sequence[str],
-    time: TimeRange | None = None,
-    *,
-    shape: Shape | None = None,
-    aggregation: str | None = None,
-    samples: int | None = None,
-    alpha: float | None = None,
-    resolution: str | int | None = None,
-    context: str | None = None,
-) -> ArrowTable
+query(paths: Sequence[str], time: TimeRange | None = None, *, shape: Shape | None = None, aggregation: str | None = None, samples: int | None = None, alpha: float | None = None, resolution: str | int | None = None, context: str | None = None) -> ArrowTable
 ```
 
 Fetch values as a table for polars, pandas, pyarrow, DuckDB, etc.
@@ -261,13 +202,7 @@ Parameters:
 ### cardinality
 
 ```python
-cardinality(
-    paths: Sequence[str] = ("*",),
-    time: TimeRange | None = None,
-    *,
-    resolution: str | int | None = None,
-    context: str | None = None,
-) -> ArrowTable
+cardinality(paths: Sequence[str] = ('*',), time: TimeRange | None = None, *, resolution: str | int | None = None, context: str | None = None) -> ArrowTable
 ```
 
 Per-path statistics over the time range, as a table.
@@ -277,13 +212,7 @@ Columns: `path`, `distinct_values`, `distinct_values_2_decimal_places`, `nulls`,
 ### cardinality_rows
 
 ```python
-cardinality_rows(
-    paths: Sequence[str] = ("*",),
-    time: TimeRange | None = None,
-    *,
-    resolution: str | int | None = None,
-    context: str | None = None,
-) -> list[dict[str, Any]]
+cardinality_rows(paths: Sequence[str] = ('*',), time: TimeRange | None = None, *, resolution: str | int | None = None, context: str | None = None) -> list[dict[str, Any]]
 ```
 
 Like cardinality(), as a list of dicts.
@@ -291,9 +220,7 @@ Like cardinality(), as a list of dicts.
 ## HistoryResult
 
 ```python
-HistoryResult(
-    payload: dict[str, Any], *, wide: bool = False
-)
+HistoryResult(payload: dict[str, Any], *, wide: bool = False)
 ```
 
 A /values response, with conversions to tables and statistics.
@@ -334,12 +261,7 @@ Per-path statistics; see cardinality().
 ## build_path_specs
 
 ```python
-build_path_specs(
-    paths: Sequence[str],
-    aggregation: str | None = None,
-    samples: int | None = None,
-    alpha: float | None = None,
-) -> tuple[str, bool]
+build_path_specs(paths: Sequence[str], aggregation: str | None = None, samples: int | None = None, alpha: float | None = None) -> tuple[str, bool]
 ```
 
 Build the `paths` query parameter, with an aggregation method per path.
@@ -354,9 +276,7 @@ Returns:
 ## match_paths
 
 ```python
-match_paths(
-    patterns: Sequence[str], available: Sequence[str]
-) -> list[str]
+match_paths(patterns: Sequence[str], available: Sequence[str]) -> list[str]
 ```
 
 Expand path patterns against a list of known paths.
@@ -370,11 +290,7 @@ Returns:
 ## TimeRange
 
 ```python
-TimeRange(
-    start: str | datetime | None = None,
-    end: str | datetime | None = None,
-    duration: str | int | timedelta | None = None,
-)
+TimeRange(start: str | datetime | None = None, end: str | datetime | None = None, duration: str | int | timedelta | None = None)
 ```
 
 The time window for a History API request.

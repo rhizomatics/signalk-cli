@@ -44,9 +44,7 @@ Return the columns as plain Python lists (timestamps as epoch microseconds).
 ## SignalKError
 
 ```python
-SignalKError(
-    message: str, *, status_code: int | None = None
-)
+SignalKError(message: str, *, status_code: int | None = None)
 ```
 
 Bases: `Exception`

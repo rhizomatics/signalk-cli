@@ -722,17 +722,7 @@ df = pl.DataFrame(table)
 ## AGGREGATION_METHODS
 
 ```python
-AGGREGATION_METHODS = (
-    "average",
-    "min",
-    "max",
-    "first",
-    "last",
-    "mid",
-    "middle_index",
-    "sma",
-    "ema",
-)
+AGGREGATION_METHODS = ('average', 'min', 'max', 'first', 'last', 'mid', 'middle_index', 'sma', 'ema')
 ```
 
 ## HISTORY_BASE
@@ -744,15 +734,7 @@ HISTORY_BASE = '/signalk/v2/api/history'
 ## HistoryClient
 
 ```python
-HistoryClient(
-    host: str,
-    *,
-    provider: str | None = None,
-    context: str = "vessels.self",
-    session: Session | None = None,
-    cache: bool = False,
-    timeout: float = 60,
-)
+HistoryClient(host: str, *, provider: str | None = None, context: str = 'vessels.self', session: Session | None = None, cache: bool = False, timeout: float = 60)
 ```
 
 Client for a SignalK server’s v2 History API.
@@ -791,12 +773,7 @@ Close the session, if the client created it.
 ### fetch
 
 ```python
-fetch(
-    endpoint: str,
-    params: dict[str, Any] | None = None,
-    *,
-    stream: bool = False,
-) -> niquests.Response
+fetch(endpoint: str, params: dict[str, Any] | None = None, *, stream: bool = False) -> niquests.Response
 ```
 
 GET a History API endpoint (e.g. `"values"`, `"paths"`) and return the response.
@@ -806,9 +783,7 @@ A low-level escape hatch for callers that want the raw response body; the other 
 ### get_json
 
 ```python
-get_json(
-    endpoint: str, params: dict[str, Any] | None = None
-) -> Any
+get_json(endpoint: str, params: dict[str, Any] | None = None) -> Any
 ```
 
 Fetch a History API endpoint and decode its JSON reply.
@@ -840,9 +815,7 @@ Raises:
 ### request_params
 
 ```python
-request_params(
-    time: TimeRange | None = None, **extra: Any
-) -> dict[str, Any]
+request_params(time: TimeRange | None = None, **extra: Any) -> dict[str, Any]
 ```
 
 Query parameters for a request: the time range, provider, and any extras given.
@@ -868,9 +841,7 @@ Paths with data in the time range, sorted.
 ### expand_paths
 
 ```python
-expand_paths(
-    patterns: Sequence[str], time: TimeRange | None = None
-) -> list[str]
+expand_paths(patterns: Sequence[str], time: TimeRange | None = None) -> list[str]
 ```
 
 Expand glob/regex patterns to the matching paths with data in the time range.
@@ -880,17 +851,7 @@ Only fetches the server’s path list if there’s a pattern to match. See match
 ### value_params
 
 ```python
-value_params(
-    paths: Sequence[str],
-    time: TimeRange | None = None,
-    *,
-    aggregation: str | None = None,
-    samples: int | None = None,
-    alpha: float | None = None,
-    resolution: str | int | None = None,
-    context: str | None = None,
-    expand: bool = True,
-) -> tuple[dict[str, Any], bool]
+value_params(paths: Sequence[str], time: TimeRange | None = None, *, aggregation: str | None = None, samples: int | None = None, alpha: float | None = None, resolution: str | int | None = None, context: str | None = None, expand: bool = True) -> tuple[dict[str, Any], bool]
 ```
 
 The query parameters values() sends, and whether the result is wide.
@@ -900,17 +861,7 @@ Useful with fetch() to get the raw response body. Arguments are as for values().
 ### values
 
 ```python
-values(
-    paths: Sequence[str],
-    time: TimeRange | None = None,
-    *,
-    aggregation: str | None = None,
-    samples: int | None = None,
-    alpha: float | None = None,
-    resolution: str | int | None = None,
-    context: str | None = None,
-    expand: bool = True,
-) -> HistoryResult
+values(paths: Sequence[str], time: TimeRange | None = None, *, aggregation: str | None = None, samples: int | None = None, alpha: float | None = None, resolution: str | int | None = None, context: str | None = None, expand: bool = True) -> HistoryResult
 ```
 
 Fetch values for the given paths, as a HistoryResult.
@@ -933,17 +884,7 @@ Raises:
 ### query
 
 ```python
-query(
-    paths: Sequence[str],
-    time: TimeRange | None = None,
-    *,
-    shape: Shape | None = None,
-    aggregation: str | None = None,
-    samples: int | None = None,
-    alpha: float | None = None,
-    resolution: str | int | None = None,
-    context: str | None = None,
-) -> ArrowTable
+query(paths: Sequence[str], time: TimeRange | None = None, *, shape: Shape | None = None, aggregation: str | None = None, samples: int | None = None, alpha: float | None = None, resolution: str | int | None = None, context: str | None = None) -> ArrowTable
 ```
 
 Fetch values as a table for polars, pandas, pyarrow, DuckDB, etc.
@@ -966,13 +907,7 @@ Parameters:
 ### cardinality
 
 ```python
-cardinality(
-    paths: Sequence[str] = ("*",),
-    time: TimeRange | None = None,
-    *,
-    resolution: str | int | None = None,
-    context: str | None = None,
-) -> ArrowTable
+cardinality(paths: Sequence[str] = ('*',), time: TimeRange | None = None, *, resolution: str | int | None = None, context: str | None = None) -> ArrowTable
 ```
 
 Per-path statistics over the time range, as a table.
@@ -982,13 +917,7 @@ Columns: `path`, `distinct_values`, `distinct_values_2_decimal_places`, `nulls`,
 ### cardinality_rows
 
 ```python
-cardinality_rows(
-    paths: Sequence[str] = ("*",),
-    time: TimeRange | None = None,
-    *,
-    resolution: str | int | None = None,
-    context: str | None = None,
-) -> list[dict[str, Any]]
+cardinality_rows(paths: Sequence[str] = ('*',), time: TimeRange | None = None, *, resolution: str | int | None = None, context: str | None = None) -> list[dict[str, Any]]
 ```
 
 Like cardinality(), as a list of dicts.
@@ -996,9 +925,7 @@ Like cardinality(), as a list of dicts.
 ## HistoryResult
 
 ```python
-HistoryResult(
-    payload: dict[str, Any], *, wide: bool = False
-)
+HistoryResult(payload: dict[str, Any], *, wide: bool = False)
 ```
 
 A /values response, with conversions to tables and statistics.
@@ -1039,12 +966,7 @@ Per-path statistics; see cardinality().
 ## build_path_specs
 
 ```python
-build_path_specs(
-    paths: Sequence[str],
-    aggregation: str | None = None,
-    samples: int | None = None,
-    alpha: float | None = None,
-) -> tuple[str, bool]
+build_path_specs(paths: Sequence[str], aggregation: str | None = None, samples: int | None = None, alpha: float | None = None) -> tuple[str, bool]
 ```
 
 Build the `paths` query parameter, with an aggregation method per path.
@@ -1059,9 +981,7 @@ Returns:
 ## match_paths
 
 ```python
-match_paths(
-    patterns: Sequence[str], available: Sequence[str]
-) -> list[str]
+match_paths(patterns: Sequence[str], available: Sequence[str]) -> list[str]
 ```
 
 Expand path patterns against a list of known paths.
@@ -1075,11 +995,7 @@ Returns:
 ## TimeRange
 
 ```python
-TimeRange(
-    start: str | datetime | None = None,
-    end: str | datetime | None = None,
-    duration: str | int | timedelta | None = None,
-)
+TimeRange(start: str | datetime | None = None, end: str | datetime | None = None, duration: str | int | timedelta | None = None)
 ```
 
 The time window for a History API request.
@@ -1138,13 +1054,7 @@ STREAM_PATH = '/signalk/v1/stream'
 ## StreamClient
 
 ```python
-StreamClient(
-    host: str,
-    *,
-    context: str = "vessels.self",
-    subscribe: Subscribe = "none",
-    session: Session | None = None,
-)
+StreamClient(host: str, *, context: str = 'vessels.self', subscribe: Subscribe = 'none', session: Session | None = None)
 ```
 
 Client for a SignalK server’s v1 Streaming (delta) API.
@@ -1167,14 +1077,7 @@ Close the session, if the client created it.
 ### open
 
 ```python
-open(
-    paths: Sequence[str] = (),
-    *,
-    policy: Policy | None = "ideal",
-    period: float | None = 60.0,
-    min_period: float | None = None,
-    timeout: float | None = 30,
-) -> DeltaStream
+open(paths: Sequence[str] = (), *, policy: Policy | None = 'ideal', period: float | None = 60.0, min_period: float | None = None, timeout: float | None = 30) -> DeltaStream
 ```
 
 Connect and subscribe, returning the open DeltaStream.
@@ -1194,17 +1097,7 @@ Raises:
 ### collect
 
 ```python
-collect(
-    paths: Sequence[str] = (),
-    *,
-    count: int,
-    include_meta: bool = False,
-    sources: Sequence[str] = (),
-    policy: Policy | None = "ideal",
-    period: float | None = 60.0,
-    min_period: float | None = None,
-    timeout: float | None = 30,
-) -> ArrowTable
+collect(paths: Sequence[str] = (), *, count: int, include_meta: bool = False, sources: Sequence[str] = (), policy: Policy | None = 'ideal', period: float | None = 60.0, min_period: float | None = None, timeout: float | None = 30) -> ArrowTable
 ```
 
 Subscribe, read `count` delta messages into a table, and disconnect.
@@ -1214,11 +1107,7 @@ Arguments are as for open() and collect().
 ## DeltaStream
 
 ```python
-DeltaStream(
-    ws: Any,
-    timeout: float | None = None,
-    period: float | None = None,
-)
+DeltaStream(ws: Any, timeout: float | None = None, period: float | None = None)
 ```
 
 An open subscription. Iterate it for DeltaMessage objects.
@@ -1240,9 +1129,7 @@ Close the WebSocket connection.
 ### messages
 
 ```python
-messages(
-    count: int | None = None,
-) -> Iterator[DeltaMessage]
+messages(count: int | None = None) -> Iterator[DeltaMessage]
 ```
 
 Yield delta messages, skipping control messages such as the server’s hello.
@@ -1252,12 +1139,7 @@ Stops after `count` messages if given, or when the server closes the connection.
 ### rows
 
 ```python
-rows(
-    count: int | None = None,
-    *,
-    include_meta: bool = False,
-    sources: Sequence[str] = (),
-) -> Iterator[DeltaRow]
+rows(count: int | None = None, *, include_meta: bool = False, sources: Sequence[str] = ()) -> Iterator[DeltaRow]
 ```
 
 Yield rows from the next `count` messages (see rows()).
@@ -1265,12 +1147,7 @@ Yield rows from the next `count` messages (see rows()).
 ### collect
 
 ```python
-collect(
-    count: int | None = None,
-    *,
-    include_meta: bool = False,
-    sources: Sequence[str] = (),
-) -> ArrowTable
+collect(count: int | None = None, *, include_meta: bool = False, sources: Sequence[str] = ()) -> ArrowTable
 ```
 
 Read `count` messages (or until the server closes) into a table.
@@ -1293,11 +1170,7 @@ Attributes:
 ### rows
 
 ```python
-rows(
-    *,
-    include_meta: bool = False,
-    sources: Sequence[str] = (),
-) -> list[DeltaRow]
+rows(*, include_meta: bool = False, sources: Sequence[str] = ()) -> list[DeltaRow]
 ```
 
 Flatten into rows, one per value.
@@ -1326,9 +1199,7 @@ One value (or meta entry) from a delta message.
 ## rows_to_arrow
 
 ```python
-rows_to_arrow(
-    rows: Sequence[DeltaRow], *, include_meta: bool = False
-) -> ArrowTable
+rows_to_arrow(rows: Sequence[DeltaRow], *, include_meta: bool = False) -> ArrowTable
 ```
 
 Convert delta rows to a table: UTC `timestamp`, `context`, `source`, `path`, `kind` (only with `include_meta`) and `value`.
@@ -1338,9 +1209,7 @@ Convert delta rows to a table: UTC `timestamp`, `context`, `source`, `path`, `ki
 ## source_matches
 
 ```python
-source_matches(
-    source: str, patterns: Sequence[str]
-) -> bool
+source_matches(source: str, patterns: Sequence[str]) -> bool
 ```
 
 Match a `$source` string against source filter patterns (OR’d).
@@ -1350,14 +1219,7 @@ No patterns means no filtering (always matches). A pattern containing glob metac
 ## build_subscribe_message
 
 ```python
-build_subscribe_message(
-    context: str,
-    paths: Sequence[str],
-    *,
-    period_ms: int | None = None,
-    policy: str | None = None,
-    min_period_ms: int | None = None,
-) -> dict[str, Any]
+build_subscribe_message(context: str, paths: Sequence[str], *, period_ms: int | None = None, policy: str | None = None, min_period_ms: int | None = None) -> dict[str, Any]
 ```
 
 Build a client subscribe message for the given context and paths.
@@ -1420,9 +1282,7 @@ Return the columns as plain Python lists (timestamps as epoch microseconds).
 ## SignalKError
 
 ```python
-SignalKError(
-    message: str, *, status_code: int | None = None
-)
+SignalKError(message: str, *, status_code: int | None = None)
 ```
 
 Bases: `Exception`
