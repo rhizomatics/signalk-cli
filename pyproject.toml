@@ -145,6 +145,13 @@ disallow_untyped_calls = false
 module = ["pyarrow.*", "nanoarrow.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# pyarrow has no type information (no py.typed or stubs): its public API, `pa.table` among it, comes from the
+# compiled pyarrow.lib, which mypy can't read. Following its .py wrappers anyway (--follow-untyped-imports) gives
+# false errors, so it is treated as untyped (Any), whether the feather extra is installed or not
+module = ["pyarrow.*"]
+follow_untyped_imports = false
+
 [tool.ty.analysis]
 # optional `feather` extra
 allowed-unresolved-imports = ["pyarrow", "pyarrow.**"]

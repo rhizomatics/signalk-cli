@@ -89,9 +89,10 @@ jobs:
         env:
           MISE_LOCKED: 1
 
-      # without the optional feather extra, as the hooks run: [tool.mypy] and [tool.ty] expect pyarrow absent
+      # with the optional feather extra (pyarrow), so the code that uses it is checked against it; the hooks
+      # check without it
       - name: Install dependencies
-        run: uv sync --locked --dev
+        run: uv sync --locked --all-extras --dev
 
       # as the hook runs it, on every Python file
       - name: mypy
