@@ -43,7 +43,7 @@ feather = ["pyarrow>=17.0"]
 arrow = ["pyarrow>=17.0"]
 [dependency-groups]
 dev = [
-    "ruff>=0.16.0",
+    # ruff, ty, codespell and prek come from mise.toml, not here
     "pytest>=9.0.0",
     "pytest-mock>=3.15.0",
     "pytest-cov>=7.0.0",
@@ -53,7 +53,6 @@ dev = [
     "bandit",
     "genbadge[all]",
     "icdiff",
-    "codespell",
     "virtualenv>=21.14.9", # ANT-2026-UK90QC27
     "polars>=1.44.2,<3.0.0",
     # no CPython 3.15 wheels yet; source build is impractical, and its tests skip without it
@@ -131,6 +130,9 @@ ignore-words-list="hass,referer,uint,arbitre"
 [tool.mypy]
 mypy_path=["./src"]
 strict = true
+# nanoarrow is typed, but leaves some functions unannotated. mypy sees it now that it runs in the project's
+# environment rather than one of its own, as homeassistant-repl does
+untyped_calls_exclude = ["nanoarrow"]
 
 [[tool.mypy.overrides]]
 # tests: bodies are still checked, but annotations aren't required
